@@ -17,12 +17,18 @@ import authRoute, { dashRoute } from "./routes/authRoutes.js";
 import { authentication } from "./middleware/authMiddleware.js";
 import empRouter from "./routes/empRoutes.js";
 import siteRouter from "./routes/siteRoutes.js";
-import User from "./models/userModel.js";
 import otherRouter from "./routes/otherRoutes.js";
 import { autoCheckoutUser, cronService } from "./services/cron.service.js";
 import { saveFCMToken } from "./controllers/userController.js";
+<<<<<<< HEAD
 import dns from "node:dns";
 import { testNotification } from "./controllers/otherController.js";
+=======
+import {
+  midEveReminder,
+  testNotification,
+} from "./controllers/otherController.js";
+>>>>>>> origin/main
 
 dns.setServers(["8.8.8.8", "1.1.1.1"]);
 dotenv.config();
@@ -34,6 +40,7 @@ if (!getApps().length) {
         "utf8",
       ),
     );
+
     initializeApp({ credential: cert(serviceAccount) });
   } catch (err) {
     console.error("Firebase init failed:", err.message);
@@ -48,6 +55,7 @@ app.use(
     origin: process.env.FRONTEND_URL || [
       "http://localhost:3000",
       "https://sms-lake-sigma.vercel.app",
+      "https://thumbnail-injection-characterized-compilation.trycloudflare.com",
     ],
     credentials: true,
   }),
@@ -68,12 +76,22 @@ const mongoUri =
   process.env.NODE_ENV === "production"
     ? process.env.MONGO_URI
     : process.env.MONGO_LOCAL;
-
+    
 if (!mongoUri) {
   throw new Error("MongoDB connection string is missing");
 }
 
-connectDB(mongoUri);
+app.use(async (req, res, next) => {
+  try {
+    await connectDB(mongoUri);
+    next();
+  } catch (error) {
+    res.status(503).json({
+      success: false,
+      message: "Database connection unavailable",
+    });
+  }
+});
 
 app.get("/api/health", (req, res) => {
   res.status(200).json({ success: true, message: "API is running" });
@@ -89,16 +107,34 @@ app.use("/api/fcm", otherRouter);
 //save token
 app.post("/api/token/fcm-token", authentication, saveFCMToken);
 
+<<<<<<< HEAD
 app.get("/api/testreminder", testNotification);
+=======
+app.get("/api/testreminders", testNotification);
+>>>>>>> origin/main
 app.get("/api/cron/send-reminders", cronService);
 app.get("/api/cron/auto-checkout", autoCheckoutUser);
 
+app.get("/api/reminder-checkin", midEveReminder);
+
 app.use(errorMiddleware);
 
-if (process.env.NODE_ENV !== "production") {
-  app.listen(process.env.PORT || 8000, () => {
-    console.log("Server started");
-  });
-}
+const PORT = process.env.PORT || 8000;
+
+const startServer = async () => {
+  try {
+    if (process.env.NODE_ENV !== "production") {
+      await connectDB(mongoUri);
+      app.listen(PORT, () => {
+        console.log(`Server started on port ${PORT}`);
+      });
+    }
+  } catch (error) {
+    console.error("Server startup failed:", error);
+    process.exit(1);
+  }
+};
+
+startServer();
 
 export default app;

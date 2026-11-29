@@ -69,18 +69,25 @@ const addressFields = {
 };
 
 const yesNoField = {
-  type: String,
-  enum: ["yes", "no"],
-  default: "no",
-  lowercase: true,
-  trim: true,
+  status: {
+    type: String,
+    enum: ["yes", "no"],
+    default: "no",
+    lowercase: true,
+    trim: true,
+  },
+  text: {
+    type: String,
+    default: "",
+    trim: true,
+  },
 };
 
 const userSchema = new mongoose.Schema(
   {
-    firstname: { type: String },
+    firstname: { type: String, required: [true, "firstname required"] },
     middlename: { type: String },
-    lastname: { type: String },
+    lastname: { type: String, required: [true, "lastname required"] },
     gender: {
       type: String,
       default: "",
@@ -102,7 +109,7 @@ const userSchema = new mongoose.Schema(
       ],
     },
     email: { type: String, unique: true },
-    phone: { type: String, unique: true },
+    phone: { type: String },
     password: { type: String, select: false },
     role: {
       type: String,
@@ -175,18 +182,23 @@ const userSchema = new mongoose.Schema(
 
     location: {
       type: { type: String, default: "Point" },
-      coordinates: [Number],
+      coordinates: { type: [Number], default: undefined },
     },
 
     //for push notification
     fcmTokens: {
       type: [fcmTokenSchema],
       default: [],
+      select: false,
     },
     reminderSentOn: { type: Date, default: null },
     refreshTokens: { type: [String], select: false, default: [] },
   },
-  { timestamps: true },
+  {
+    timestamps: true,
+    toJSON: { virtuals: true },
+    toObject: { virtuals: true },
+  },
 );
 
 userSchema.virtual("attendenceRecords", {

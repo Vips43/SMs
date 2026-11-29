@@ -1,6 +1,9 @@
 import { initializeApp } from "firebase/app";
 import { getMessaging, getToken, onMessage } from "firebase/messaging";
 
+const EXPECTED_KEY_B64 =
+  "BFvAIhcFnJUO37L+1cu7dG2Igj/GIiWvqMxQyoK/6FQiJhR2M9E0Fn0Iq7aRmjPNwjdIpECli1MCNTYhuhl9ZCo=";
+
 const app = initializeApp({
   apiKey: "AIzaSyDDyEFuwkrJ1XQpr1oU4Fa9CUybUnSCx9E",
   authDomain: "notification-9d3ab.firebaseapp.com",
@@ -11,27 +14,54 @@ const app = initializeApp({
   measurementId: "G-VJYRL67T9K",
 });
 
+const toBase64 = (buffer) =>
+  buffer ? btoa(String.fromCharCode(...new Uint8Array(buffer))) : null;
+
 export const requestForToken = async () => {
   try {
-    if ((await Notification.requestPermission()) !== "granted") return null;
+    const vapidKey =
+      "BFvAIhcFnJUO37L-1cu7dG2Igj_GIiWvqMxQyoK_6FQiJhR2M9E0Fn0Iq7aRmjPNwjdIpECli1MCNTYhuhl9ZCo";
+
     const registration = await navigator.serviceWorker.register(
       "/firebase-messaging-sw.js",
+      { scope: "/" },
     );
+<<<<<<< HEAD
     return await getToken(getMessaging(app), {
       vapidKey:
         "BKHyHYzB2d1ecg5HgPs6ETzb2-jAq8c0uRuQU2JyPo6pg5ijFEJGRhiEaqjyZPFL9p_JoenPeq57QGtydvAJIlQ",
+=======
+
+    const existingSub = await registration.pushManager.getSubscription();
+    if (
+      existingSub &&
+      toBase64(existingSub.options?.applicationServerKey) !== EXPECTED_KEY_B64
+    ) {
+      await existingSub.unsubscribe();
+    }
+    console.log(
+      "Actual applicationServerKey:",
+      existingSub?.options?.applicationServerKey
+        ? btoa(
+            String.fromCharCode(
+              ...new Uint8Array(existingSub.options.applicationServerKey),
+            ),
+          )
+        : null,
+    );
+    const messaging = getMessaging(app);
+    return await getToken(messaging, {
+      vapidKey,
+>>>>>>> origin/main
       serviceWorkerRegistration: registration,
     });
-  } catch (e) {
-    console.error("FCM token error:", e.code, e.message);
-    return () => {};
+  } catch (error) {
+    console.error("FCM error:", error);
+    return null;
   }
 };
 
-export const onForegroundMessage = (cb) => {
-  try {
-    return onMessage(getMessaging(app), cb);
-  } catch {
-    return () => {};
-  }
+export const onForegroundMessage = (callback) => {
+  const messaging = getMessaging(app);
+  return onMessage(messaging, callback);
 };

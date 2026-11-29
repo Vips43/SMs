@@ -15,7 +15,11 @@ export const testNotification = async (req, res, next) => {
   try {
     const { userId } = req.query;
 
+<<<<<<< HEAD
     const user = await User.findById(userId).select("firstname fcmTokens");
+=======
+    const user = await User.findById(userId).select("firstname +fcmTokens");
+>>>>>>> origin/main
 
     if (!user) {
       return res.status(404).json({ message: "User not found" });
@@ -35,6 +39,21 @@ export const testNotification = async (req, res, next) => {
       },
     });
 
+<<<<<<< HEAD
+=======
+    console.log("FCM Response:", {
+      tokens,
+      successCount: response.successCount,
+      failureCount: response.failureCount,
+      responses: response.responses.map((r) => ({
+        success: r.success,
+        messageId: r.messageId,
+        error: r.error?.code,
+        errorMessage: r.error?.message,
+      })),
+    });
+
+>>>>>>> origin/main
     return res.status(200).json({
       message: "Notification sent",
       successCount: response.successCount,
@@ -46,3 +65,16 @@ export const testNotification = async (req, res, next) => {
     });
   }
 };
+<<<<<<< HEAD
+=======
+
+export const midEveReminder = async (req, res, next) => {
+  try {
+    const checkpoint = req.query.checkpoint || "MID_EVE";
+    const data = await otherServices.midEveReminder(checkpoint);
+    res.status(200).json(data);
+  } catch (error) {
+    next(error);
+  }
+};
+>>>>>>> origin/main
