@@ -24,7 +24,7 @@ import {
   midEveReminder,
   testNotification,
 } from "./controllers/otherController.js";
-import dns from 'node:dns';
+import dns from "node:dns";
 
 dns.setServers(["8.8.8.8", "1.1.1.1"]);
 dotenv.config();
@@ -50,8 +50,7 @@ app.use(
   cors({
     origin: process.env.FRONTEND_URL || [
       "http://localhost:3000",
-      "https://sms-lake-sigma.vercel.app",
-      "https://thumbnail-injection-characterized-compilation.trycloudflare.com",
+      "https://s-ms.vercel.app",
     ],
     credentials: true,
   }),
@@ -72,7 +71,7 @@ const mongoUri =
   process.env.NODE_ENV === "production"
     ? process.env.MONGO_URI
     : process.env.MONGO_LOCAL;
-    
+
 if (!mongoUri) {
   throw new Error("MongoDB connection string is missing");
 }

@@ -8,7 +8,14 @@
     },
     "client": {
       "root": "client",
-      "framework": "vite"
+      "framework": "vite",
+      "outputDirectory": "dist",
+      "rewrites": [
+        {
+          "source": "/(.*)",
+          "destination": "/index.html"
+        }
+      ]
     }
   },
   "rewrites": [
@@ -23,16 +30,6 @@
       "destination": {
         "service": "client"
       }
-    }
-  ],
-  "crons": [
-    {
-      "path": "/api/cron/send-reminders",
-      "schedule": "31 13 * * *"
-    },
-    {
-      "path": "/api/cron/auto-checkout",
-      "schedule": "57 13 * * *"
     }
   ]
 }

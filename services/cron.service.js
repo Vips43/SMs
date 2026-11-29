@@ -3,10 +3,10 @@ import cron from "node-cron";
 
 export const cronService = async (req, res) => {
   // Simple security check using a secret header or query param
-  const authHeader = req.headers.authorization;
-  if (authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
-    return res.status(401).json({ error: "Unauthorized" });
-  }
+  // const authHeader = req.headers.authorization;
+  // if (authHeader !== `Bearer ${process.env.CRON_SECRET}`) {
+  //   return res.status(401).json({ error: "Unauthorized" });
+  // }
   try {
     const result = await otherServices.reminderNotification();
     return res.status(200).json({ success: true, result });
