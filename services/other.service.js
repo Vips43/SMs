@@ -2,11 +2,6 @@ import { getMessaging } from "firebase-admin/messaging";
 import User from "../models/userModel.js";
 import { startEndDate } from "./emp.service.js";
 import Attendence from "../models/attendenceModel.js";
-<<<<<<< HEAD
-
-const otherServices = {
-  
-=======
 import { CHECKPOINT_WINDOWS } from "../utils/helperFunction.js";
 
 const otherServices = {
@@ -84,7 +79,6 @@ const otherServices = {
       errors,
     };
   },
->>>>>>> origin/main
 
   reminderNotification: async () => {
     const now = new Date();
@@ -95,11 +89,7 @@ const otherServices = {
       "fcmTokens.0": { $exists: true },
       "duty.endTime": { $exists: true, $ne: "" },
     })
-<<<<<<< HEAD
-      .select("firstname fcmTokens")
-=======
       .select("firstname duty +fcmTokens")
->>>>>>> origin/main
       .populate({
         path: "attendenceRecords",
         match: {
@@ -109,32 +99,6 @@ const otherServices = {
         },
       });
 
-<<<<<<< HEAD
-    for (const user of users) {
-      if (!user.attendenceRecords?.length) continue;
-
-      const tokens = user.fcmTokens.map((item) => item.token).filter(Boolean);
-
-      if (!tokens.length) continue;
-
-      await getMessaging().sendEachForMulticast({
-        tokens,
-        notification: {
-          title: `Hello ${user.firstname || "there"}, Time to Check Out!`,
-          body: "Please remember to clock out for today.",
-        },
-        data: {
-          type: "checkout_reminder",
-          userId: user._id.toString(),
-        },
-      });
-
-      user.reminderSentOn = new Date();
-      await user.save();
-    }
-
-    return { message: "Checkout reminders processed." };
-=======
     let sentCount = 0;
 
     for (const user of users) {
@@ -218,7 +182,6 @@ const otherServices = {
       totalUsers: users.length,
       sentCount,
     };
->>>>>>> origin/main
   },
 
   autoCheckOut: async () => {

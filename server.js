@@ -20,15 +20,10 @@ import siteRouter from "./routes/siteRoutes.js";
 import otherRouter from "./routes/otherRoutes.js";
 import { autoCheckoutUser, cronService } from "./services/cron.service.js";
 import { saveFCMToken } from "./controllers/userController.js";
-<<<<<<< HEAD
-import dns from "node:dns";
-import { testNotification } from "./controllers/otherController.js";
-=======
 import {
   midEveReminder,
   testNotification,
 } from "./controllers/otherController.js";
->>>>>>> origin/main
 
 dns.setServers(["8.8.8.8", "1.1.1.1"]);
 dotenv.config();
@@ -107,11 +102,7 @@ app.use("/api/fcm", otherRouter);
 //save token
 app.post("/api/token/fcm-token", authentication, saveFCMToken);
 
-<<<<<<< HEAD
-app.get("/api/testreminder", testNotification);
-=======
 app.get("/api/testreminders", testNotification);
->>>>>>> origin/main
 app.get("/api/cron/send-reminders", cronService);
 app.get("/api/cron/auto-checkout", autoCheckoutUser);
 

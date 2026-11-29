@@ -20,17 +20,12 @@ const toBase64 = (buffer) =>
 export const requestForToken = async () => {
   try {
     const vapidKey =
-      "BFvAIhcFnJUO37L-1cu7dG2Igj_GIiWvqMxQyoK_6FQiJhR2M9E0Fn0Iq7aRmjPNwjdIpECli1MCNTYhuhl9ZCo";
+      "BKHyHYzB2d1ecg5HgPs6ETzb2-jAq8c0uRuQU2JyPo6pg5ijFEJGRhiEaqjyZPFL9p_JoenPeq57QGtydvAJIlQ";
 
     const registration = await navigator.serviceWorker.register(
       "/firebase-messaging-sw.js",
       { scope: "/" },
     );
-<<<<<<< HEAD
-    return await getToken(getMessaging(app), {
-      vapidKey:
-        "BKHyHYzB2d1ecg5HgPs6ETzb2-jAq8c0uRuQU2JyPo6pg5ijFEJGRhiEaqjyZPFL9p_JoenPeq57QGtydvAJIlQ",
-=======
 
     const existingSub = await registration.pushManager.getSubscription();
     if (
@@ -52,7 +47,6 @@ export const requestForToken = async () => {
     const messaging = getMessaging(app);
     return await getToken(messaging, {
       vapidKey,
->>>>>>> origin/main
       serviceWorkerRegistration: registration,
     });
   } catch (error) {
