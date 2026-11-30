@@ -27,7 +27,6 @@ const attendenceHitorySchema = new mongoose.Schema({
   },
   reason: {
     type: String,
-    required: true,
   },
   location: {
     type: { type: String, default: "Point" },

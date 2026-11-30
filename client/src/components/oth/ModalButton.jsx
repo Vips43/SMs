@@ -1,6 +1,6 @@
 
 
-function ModalButton({ id = "my-modal-1", title, children, onClick, btn = 'btn-primary' }) {
+function ModalButton({ id = "my-modal-1", title, children, onClick, btn = 'btn-primary', modalClass = '' }) {
   return (
     <>
       {/* Trigger Button */}
@@ -16,8 +16,10 @@ function ModalButton({ id = "my-modal-1", title, children, onClick, btn = 'btn-p
         popover="auto"
         className="modal bg-black/40 backdrop-blur-[2px] backdrop:bg-neutral-900/50 p-0"
       >
-        <div className="modal-box md:max-w-5xl w-full bg-base-100 text-base-content border border-base-300 shadow-2xl relative p-2">
-
+        <div
+          className={`modal-box bg-base-100 text-base-content border border-base-300 shadow-2xl relative p-2 ${modalClass || "w-full md:max-w-5xl"
+            }`}
+        >
           {/* Close Button at top-right */}
           <button
             popoverTarget={id}
@@ -33,7 +35,7 @@ function ModalButton({ id = "my-modal-1", title, children, onClick, btn = 'btn-p
           </div>
 
           {/* Bottom Action Footer */}
-          <div className="modal-action mt-6 flex justify-end hidden">
+          <div className="modal-action mt-6 justify-end hidden">
             <button
               popoverTarget={id}
               popoverTargetAction="hide"

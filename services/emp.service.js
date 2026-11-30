@@ -5,7 +5,9 @@ import Duty from "../models/dutyModel.js";
 import User from "../models/userModel.js";
 import {
   CHECKPOINT_WINDOWS,
+  formatWindowRange,
   getDistanceInMeteres,
+  isWithinWindow,
 } from "../utils/helperFunction.js";
 
 export const startEndDate = (start) => {
@@ -16,22 +18,6 @@ export const startEndDate = (start) => {
 
   return { startOfDay, endOfDay };
 };
-
-function isWithinWindow(dateObj, config) {
-  const currentMinutes = dateObj.getHours() * 60 + dateObj.getMinutes();
-  const startMinutes = config.startHour * 60 + config.startMin;
-  const endMinutes = config.endHour * 60 + config.endMin;
-  return currentMinutes >= startMinutes && currentMinutes <= endMinutes;
-}
-
-function formatWindowRange(config) {
-  const fmt = (h, m) => {
-    const period = h >= 12 ? "PM" : "AM";
-    const twelve = h % 12 === 0 ? 12 : h % 12;
-    return `${String(twelve).padStart(2, "0")}:${String(m).padStart(2, "0")} ${period}`;
-  };
-  return `${fmt(config.startHour, config.startMin)} - ${fmt(config.endHour, config.endMin)}`;
-}
 
 export const calcTotalHours = (inTime) => {
   const now = new Date();
@@ -265,7 +251,7 @@ const empServices = {
             action: "STATUS_CHANGE",
             date: new Date(),
             changedBy: user.id,
-            reason,
+            reason: reason || "Administrative update",
           },
         ],
       });
@@ -280,7 +266,7 @@ const empServices = {
               action: "STATUS_CHANGE",
               date: new Date(),
               changedBy: user.id,
-              reason,
+              reason: reason || "Administrative update",
             },
           },
         },

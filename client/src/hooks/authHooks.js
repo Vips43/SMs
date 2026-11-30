@@ -103,7 +103,7 @@ const useGetMonthlyReports = (options = {}) => {
 
 const useGetMe = (options = {}) => {
   return useQuery({
-    queryKey: ["user"],
+    queryKey: ["mark", "user", "assign"],
     queryFn: async () => {
       const stats = await fetchFn("user/me");
       return stats;

@@ -233,7 +233,7 @@ const getMe = async (req, res, next) => {
 const getMonthlyAttandenceReport = async (req, res, next) => {
   try {
     const { excelBuffer, filename } =
-      await dashboardService.monthlyAttendanceReport();
+      await dashboardService.monthlyAttendanceReport(req.query);
 
     res.setHeader(
       "Content-Type",

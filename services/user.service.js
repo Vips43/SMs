@@ -355,10 +355,11 @@ export const dashboardService = {
 
     return { allPresent, allAbsent, allHalfday, allCheckouts };
   },
-  monthlyAttendanceReport: async () => {
+  monthlyAttendanceReport: async ({ month: monthInput }) => {
     const now = new Date();
-    const year = now.getUTCFullYear();
-    const month = now.getUTCMonth();
+    const [year, month] = monthInput
+      ? monthInput.split("-").map(Number)
+      : [now.getUTCFullYear(), now.getUTCMonth() + 1];
 
     const firstDay = new Date(Date.UTC(year, month, 1, 0, 0, 0, 0));
     const lastDay = new Date(Date.UTC(year, month + 1, 0, 23, 59, 59, 999));

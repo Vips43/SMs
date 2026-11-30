@@ -5,6 +5,7 @@ import DashboardTable from "@/components/admin/DashboardTable"
 import { useGetDashboardStats, useGetDashboardUserStats, useGetMonthlyReports } from "@/hooks/authHooks"
 import { useGetDuties } from "@/hooks/empHooks"
 import { dateFormat } from "@/utils/helperfn"
+import ModalButton from "@/components/oth/ModalButton"
 
 const TABS = [
   { label: "All Present", prop: "presents", key: "allPresent", name: "presents" },
@@ -15,6 +16,9 @@ const TABS = [
 
 function Dashboard() {
   const [date, setDate] = useState(new Date().toISOString().split("T")[0]);
+  const [month, setMonth] = useState(() =>
+    new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" }).slice(0, 7)
+  );
   // const [currentDate, setCurrentDate] = useState(new Date().toISOString().split('T')[0]);
   const { data: userStats, } = useGetDashboardUserStats(date);
   const { data: statsData, isPending: gettingStats } = useGetDashboardStats(date);
@@ -25,10 +29,32 @@ function Dashboard() {
     <div className="h-[calc(100dvh-5rem)] lg:h-dvh overflow-hidden px-4 sm:px-6 flex flex-col">
       <header className="my-3 shrink-0">
         <div className="flex justify-between">
-          <h2 className="text-3xl font-bold">Dashboard</h2>
-          <button className="btn bg-theme-hover" onClick={async () => await reports()}>
-            <span className="text-white">Report</span>
-          </button>
+          <h2 className="text-3xl font-bold">Dashboard</h2><ModalButton title="Reports" id="reports_modal" modalClass="w-full max-w-md">
+            <div className="flex flex-col gap-4 p-2">
+              <h4 className="text-2xl font-semibold">Generate Monthly Report</h4>
+
+              <div className="flex flex-col gap-1.5">
+                <label htmlFor="report-month" className="text-sm font-medium">
+                  Pick Month
+                </label>
+                <input
+                  id="report-month"
+                  type="month"
+                  value={month}
+                  onChange={e => setMonth(e.target.value)}
+                  className="input input-bordered w-full"
+                />
+                <button
+                  type="button"
+                  className="mt-3 btn bg-theme-hover w-full text-white"
+                  onClick={async () => await reports()}
+                >
+                  Download
+                </button>
+              </div>
+            </div>
+          </ModalButton>
+
 
           <input type="date" className="input w-fit" value={date} onChange={(e) => setDate(e.target.value)} />
         </div>

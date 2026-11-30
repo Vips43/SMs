@@ -235,13 +235,13 @@ function EmployeeList({
             {modalState.type === "view" &&
               activeUser &&
               <>
-                {/* (!toggle ? (
+                {!toggle ? (
                  <EmpCard user={activeUser} setToggle={setToggle} />
                ) : (
                  <EmpDetails user={activeUser} setToggle={setToggle} />
-               ))
-               */}
-                <EmployeeDetailForm user={activeUser} />
+               )}
+              
+                {/* <EmployeeDetailForm user={activeUser} /> */}
               </>
             }
             {modalState.type === "duty" && activeUser && (
