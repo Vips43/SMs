@@ -59,6 +59,20 @@ const fcmTokenSchema = new mongoose.Schema(
   { _id: false },
 );
 
+const dutyNotificationSchema = new mongoose.Schema({
+  user: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: "User",
+    required: true,
+  },
+  dateKey: String,
+  sentStages: {
+    type: [Number],
+    default: [],
+  },
+});
+mongoose.model("DutyNotification", dutyNotificationSchema);
+
 const addressFields = {
   l1: { type: String, default: "", trim: true },
   l2: { type: String, default: "", trim: true },
@@ -191,6 +205,7 @@ const userSchema = new mongoose.Schema(
       default: [],
       select: false,
     },
+
     reminderSentOn: { type: Date, default: null },
     refreshTokens: { type: [String], select: false, default: [] },
   },
@@ -209,6 +224,12 @@ userSchema.virtual("attendenceRecords", {
 
 userSchema.virtual("dutyRecords", {
   ref: "Duty",
+  localField: "_id",
+  foreignField: "user",
+});
+
+userSchema.virtual("dutyNotifications", {
+  ref: "DutyNotification",
   localField: "_id",
   foreignField: "user",
 });
