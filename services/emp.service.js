@@ -11,10 +11,15 @@ import {
 } from "../utils/helperFunction.js";
 
 export const startEndDate = (start) => {
-  const startDate = start ? new Date(start) : new Date();
+  const istDateStr = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Kolkata",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(start ? new Date(start) : new Date());
 
-  const startOfDay = new Date(startDate.setUTCHours(0, 0, 0, 0));
-  const endOfDay = new Date(startDate.setUTCHours(23, 59, 59, 999));
+  const startOfDay = new Date(`${istDateStr}T00:00:00.000+05:30`);
+  const endOfDay = new Date(`${istDateStr}T23:59:59.999+05:30`);
 
   return { startOfDay, endOfDay };
 };

@@ -9,6 +9,7 @@ import AddEmp from "./AddEmp";
 import EmpCard, { EmpDetails } from "./EmpCard";
 import {
   AlarmClock,
+  BookUser,
   Eye,
   IndianRupee,
   LockKeyholeOpenIcon,
@@ -21,6 +22,7 @@ import { dateFormat } from "@/utils/helperfn";
 import ChangeDutyTime from "./ChangeDutyTime";
 import { useGetSiteQuery } from "@/hooks/siteHooks";
 import EmployeeDetailForm from "./EmployeeDetailForm";
+import { Link } from "react-router-dom";
 
 
 const badgeClr = {
@@ -129,6 +131,15 @@ function EmployeeList({
                     className="flex items-center justify-center gap-3 overflow-visible"
                     onClick={(e) => e.stopPropagation()}
                   >
+                    {/* details*/}
+                    <Link to={`/employee/${user._id}`} className="tooltip" data-tip="details">
+                      <button
+                        type="button"
+                        className="btn btn-sm btn-neutral"
+                      >
+                        <BookUser className="h-4 w-4" />
+                      </button>
+                    </Link>
                     {/* Edit */}
                     <div className="tooltip" data-tip="Edit">
                       <button
@@ -236,11 +247,11 @@ function EmployeeList({
               activeUser &&
               <>
                 {!toggle ? (
-                 <EmpCard user={activeUser} setToggle={setToggle} />
-               ) : (
-                 <EmpDetails user={activeUser} setToggle={setToggle} />
-               )}
-              
+                  <EmpCard user={activeUser} setToggle={setToggle} />
+                ) : (
+                  <EmpDetails user={activeUser} setToggle={setToggle} />
+                )}
+
                 {/* <EmployeeDetailForm user={activeUser} /> */}
               </>
             }

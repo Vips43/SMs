@@ -156,6 +156,15 @@ const getAllUsers = async (req, res, next) => {
   }
 };
 
+const getSingleEmpDetails = async (req, res, next) => {
+  try {
+    const data = await userService.getSingleUser(req.params);
+    return res.status(200).json(data);
+  } catch (error) {
+    next(error);
+  }
+};
+
 const createUser = async (req, res, next) => {
   try {
     const { user, msg } = await userService.createUser(req.body);
@@ -232,8 +241,9 @@ const getMe = async (req, res, next) => {
 
 const getMonthlyAttandenceReport = async (req, res, next) => {
   try {
+    console.log(req.body);
     const { excelBuffer, filename } =
-      await dashboardService.monthlyAttendanceReport(req.query);
+      await dashboardService.monthlyAttendanceReport(req.body);
 
     res.setHeader(
       "Content-Type",
@@ -255,6 +265,7 @@ export {
   changePassword,
   logout,
   getAllUsers,
+  getSingleEmpDetails,
   createUser,
   editUser,
   uploadController,

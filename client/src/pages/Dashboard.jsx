@@ -29,12 +29,13 @@ function Dashboard() {
     <div className="h-[calc(100dvh-5rem)] lg:h-dvh overflow-hidden px-4 sm:px-6 flex flex-col">
       <header className="my-3 shrink-0">
         <div className="flex justify-between">
-          <h2 className="text-3xl font-bold">Dashboard</h2><ModalButton title="Reports" id="reports_modal" modalClass="w-full max-w-md">
+          <h2 className="text-3xl font-bold">Dashboard</h2>
+          <ModalButton title="Reports" id="reports_modal" modalClass="w-full max-w-md">
             <div className="flex flex-col gap-4 p-2">
               <h4 className="text-2xl font-semibold">Generate Monthly Report</h4>
 
               <div className="flex flex-col gap-1.5">
-                <label htmlFor="report-month" className="text-sm font-medium">
+                <label htmlFor="report-month" className="text-sm font-semibold">
                   Pick Month
                 </label>
                 <input
@@ -47,7 +48,7 @@ function Dashboard() {
                 <button
                   type="button"
                   className="mt-3 btn bg-theme-hover w-full text-white"
-                  onClick={async () => await reports()}
+                  onClick={async () => await reports(month)}
                 >
                   Download
                 </button>

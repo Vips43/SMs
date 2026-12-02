@@ -67,10 +67,10 @@ function Sidebar({ children }) {
 
 
   return (
-    <div className="drawer lg:drawer-open h-screen">
+    <div className="drawer lg:drawer-open h-dvh min-h-0 overflow-hidden">
       <input id="my-drawer-4" type="checkbox" className="drawer-toggle" />
 
-      <div className="drawer-content flex flex-col">
+      <div className="drawer-content flex flex-col h-full min-h-0 overflow-hidden">
         {/* Navbar for Mobile devices (hidden on large screens) */}
         <nav className="navbar w-full bg-theme-bg text-theme-text lg:hidden px-4 justify-between">
           <div className="navbar w-full bg-theme-bg text-theme-text border-b border-theme-bg lg:hidden px-4 justify-between">
@@ -120,7 +120,7 @@ function Sidebar({ children }) {
         </nav>
 
         {/* Main Page Content rendered here */}
-        <main className="flex-1 overflow-y-auto min-h-0 p-0 w-full h-full bg-white">
+        <main className="flex-1 min-h-0 overflow-hidden p-0 w-full bg-white">
           {children}
         </main>
       </div>

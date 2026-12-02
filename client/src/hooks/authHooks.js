@@ -73,10 +73,14 @@ const useGetDashboardUserStats = (date, options = {}) => {
 const useGetMonthlyReports = (options = {}) => {
   return useMutation({
     mutationKey: ["monthly-attendance-report"],
-    mutationFn: async () => {
-      const res = await fetch("/api/user/report", {
+    mutationFn: async (month) => {
+      const res = await fetch(`/api/user/report`, {
         method: "POST",
         credentials: "include",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ month }),
       });
 
       if (!res.ok) {
@@ -108,7 +112,7 @@ const useGetMe = (options = {}) => {
       const stats = await fetchFn("user/me");
       return stats;
     },
-    staleTime: 5 * 60 * 1000,
+    staleTime: Infinity,
     retry: false,
     ...options,
   });

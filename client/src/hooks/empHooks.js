@@ -63,7 +63,12 @@ const useGetAttendenceQuery = (id = "") => {
   });
 };
 
-const useGetAllUsers = ({ page = 1, limit = 12, name = "", email = "" }) => {
+const useGetAllUsers = ({
+  page = 1,
+  limit = 12,
+  name = "",
+  email = "",
+} = {}) => {
   const params = Object.fromEntries(
     Object.entries({ page, limit, name, email }).filter(
       //eslint-disable-next-line
@@ -78,6 +83,18 @@ const useGetAllUsers = ({ page = 1, limit = 12, name = "", email = "" }) => {
       return data;
     },
     placeholderData: (previousData) => previousData,
+  });
+};
+
+const useGetSingleEmp = ({ id } = {}, options = {}) => {
+  if (!id) return;
+  return useQuery({
+    queryKey: ["emp", "user"],
+    queryFn: async () => {
+      return await fetchFn(`user/${id}`);
+    },
+    retry: false,
+    ...options,
   });
 };
 
@@ -260,6 +277,7 @@ export {
   useAssignAttendence,
   useGetAttendenceQuery,
   useGetAllUsers,
+  useGetSingleEmp,
   useAddUser,
   useChangePassword,
   useEditUser,

@@ -21,9 +21,11 @@ import otherRouter from "./routes/otherRoutes.js";
 import { autoCheckoutUser, cronService } from "./services/cron.service.js";
 import { saveFCMToken } from "./controllers/userController.js";
 import {
+  dutyStartReminder,
   midEveReminder,
   testNotification,
 } from "./controllers/otherController.js";
+import { dutyStartWebhook } from "./controllers/qstash.js";
 
 dotenv.config();
 
@@ -70,7 +72,7 @@ const mongoUri =
   process.env.NODE_ENV === "production"
     ? process.env.MONGO_URI
     : process.env.MONGO_LOCAL;
-    
+
 if (!mongoUri) {
   throw new Error("MongoDB connection string is missing");
 }
@@ -104,7 +106,9 @@ app.post("/api/token/fcm-token", authentication, saveFCMToken);
 app.get("/api/testreminders", testNotification);
 app.get("/api/cron/send-reminders", cronService);
 app.get("/api/cron/auto-checkout", autoCheckoutUser);
+app.get("/api/checkInreminder", dutyStartReminder);
 
+app.post("/api/qstash/duty-start", dutyStartWebhook);
 app.get("/api/reminder-checkin", midEveReminder);
 
 app.use(errorMiddleware);

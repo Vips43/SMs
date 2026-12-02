@@ -38,9 +38,12 @@ const advanceSchema = new mongoose.Schema({
   amount: { type: String },
   note: { type: String },
   image: { type: String },
+  user: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
   givenBy: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
   date: { type: Date, default: Date.now },
 });
+
+const Advance = mongoose.model("Advance", advanceSchema);
 
 const educationSchema = new mongoose.Schema({
   degree: { type: String },
@@ -191,7 +194,14 @@ const userSchema = new mongoose.Schema(
       default: [],
       select: false,
     },
-    reminderSentOn: { type: Date, default: null },
+
+    reminders: {
+      checkin: { type: Date, default: null },
+      checkout: { type: Date, default: null },
+      midDay: { type: Date, default: null },
+      midEve: { type: Date, default: null },
+    },
+
     refreshTokens: { type: [String], select: false, default: [] },
   },
   {
@@ -209,6 +219,12 @@ userSchema.virtual("attendenceRecords", {
 
 userSchema.virtual("dutyRecords", {
   ref: "Duty",
+  localField: "_id",
+  foreignField: "user",
+});
+
+userSchema.virtual("advanceRecords", {
+  ref: "Advance",
   localField: "_id",
   foreignField: "user",
 });

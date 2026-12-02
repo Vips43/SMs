@@ -112,7 +112,7 @@ function Employees() {
               setToggle((prev) => ({ ...prev, sites: !prev.sites }));
             }}
             title={<Plus className="w-4 h-4" />}
-            btn="btn-md btn-primary"
+            btn="btn-md btn-primary btn-square"
           >
             <AddSite />
           </ModalButton>

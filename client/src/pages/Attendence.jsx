@@ -114,24 +114,24 @@ function ShowEmpAttendence({ handleMark, isMarking, history }) {
   const isCheckedOut = Boolean(todays?.checkOutTime || todays?.totalWorkingHours);
   const isActiveShift = isCheckedIn && !isCheckedOut;
 
-  const midDayMarked = Boolean(todays?.midDayTime);
-  const midEveMarked = Boolean(todays?.midEveningTime);
+  // const midDayMarked = Boolean(todays?.midDayTime);
+  // const midEveMarked = Boolean(todays?.midEveningTime);
 
-  const midDayTimeLabel = todays?.midDayTime
-    ? dateFormat(todays.midDayTime)?.time
-    : null;
+  // const midDayTimeLabel = todays?.midDayTime
+  //   ? dateFormat(todays.midDayTime)?.time
+  //   : null;
 
-  const midEveTimeLabel = todays?.midEveningTime
-    ? dateFormat(todays.midEveningTime)?.time
-    : null;
+  // const midEveTimeLabel = todays?.midEveningTime
+  //   ? dateFormat(todays.midEveningTime)?.time
+  //   : null;
 
-  const checkInTimeFormatted = todays?.checkInTime
-    ? dateFormat(todays.checkInTime)?.time
-    : "Not checked in";
+  // const checkInTimeFormatted = todays?.checkInTime
+  //   ? dateFormat(todays.checkInTime)?.time
+  //   : "Not checked in";
 
-  const checkOutTimeFormatted = todays?.checkOutTime
-    ? dateFormat(todays.checkOutTime)?.time
-    : "N/A";
+  // const checkOutTimeFormatted = todays?.checkOutTime
+  //   ? dateFormat(todays.checkOutTime)?.time
+  //   : "N/A";
 
   const confirmMarkOut = () => {
     if (window.confirm("Are you sure you want to Mark Out?")) {
@@ -196,7 +196,7 @@ function ShowEmpAttendence({ handleMark, isMarking, history }) {
         )}
       </div>
 
-      {isActiveShift && (
+      {/* {isActiveShift && (
         <div className="w-full max-w-md bg-base-200/70 border border-base-300 rounded-2xl p-4 space-y-3 shadow-xs">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold uppercase tracking-wider text-base-content/70">
@@ -233,20 +233,11 @@ function ShowEmpAttendence({ handleMark, isMarking, history }) {
             </button>
           </div>
         </div>
-      )}
+      )} */}
 
       {(duty?.startTime || duty?.endTime) && (
         <div className="w-full max-w-md bg-gray-300 border border-base-300 rounded-2xl px-4 py-3 shadow-xs">
-          <div className="flex items-center justify-between gap-2 mb-2">
-            <span className="text-xs font-semibold uppercase tracking-wider text-base-content/70">
-              Duty Time
-            </span>
-            <span className="badge badge-info badge-outline badge-sm">
-              {duty?.date
-                ? dateFormat(duty.date)?.date || "Scheduled"
-                : "Default Shift"}
-            </span>
-          </div>
+
 
           <div className="grid grid-cols-2 divide-x divide-base-300 text-center bg-base-100 rounded-xl py-2.5 border border-base-300/60">
             <div className="px-2">

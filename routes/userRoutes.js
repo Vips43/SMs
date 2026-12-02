@@ -6,6 +6,7 @@ import {
   getAllUsers,
   getMe,
   getMonthlyAttandenceReport,
+  getSingleEmpDetails,
   handleRefresh,
   uploadController,
 } from "../controllers/userController.js";
@@ -18,6 +19,7 @@ userRouter.post("/report", getMonthlyAttandenceReport);
 userRouter.use(authentication);
 userRouter.get("/me", getMe);
 userRouter.get("/all", getAllUsers);
+userRouter.get("/:id", getSingleEmpDetails);
 
 userRouter.post("/add", createUser);
 userRouter.post("/edit/:id", editUser);
