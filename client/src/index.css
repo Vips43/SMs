@@ -6,12 +6,42 @@
   --font-signature: "Mr De Haviland", "Great Vibes", cursive;
   --font-inter: "Inter", sans-serif;
   --animate-toast-fade: toast-fade 4s cubic-bezier(0.4, 0, 0.2, 1) forwards;
-
-  --color-theme-bg: #A77F60;
-  --color-theme-bg-hard: #8A5F41;
-  --color-theme-bg-light: #F3E4C9;
-  --color-theme-hover: #6E3511;
+  
+  --color-theme-bg-hard: #C40C0C;
+  --color-theme-bg: #FF6500;
+  --color-theme-bg-light: #f78851;
   --color-theme-text: #ffffff;
+  --color-theme-hover: #030460;
+
+  /* --color-theme-bg: #FF4700;
+  --color-theme-bg-hard: #bf2f00;
+  --color-theme-bg-light: #ffa07a;
+  --color-theme-text: #ffffff;
+  --color-theme-hover: #030460; */
+
+  /* --color-theme-bg-hard: #86520B;
+  --color-theme-bg: #FFB101;
+  --color-theme-bg-light: #B38211;
+  --color-theme-text: #ffffff;
+  --color-theme-hover: #B38211; */
+
+  /* --color-theme-bg: #ffedd5;
+--color-theme-bg-light: #fff7ed;
+--color-theme-text: #0f172a;
+--color-theme-hover: #2563eb; */
+
+  /* --color-theme-bg: #ea580c;
+--color-theme-bg-light: #fb923c;
+--color-theme-text: #ffffff;
+--color-theme-hover: #1e3a8a; */
+
+  /* --color-theme-bg: #1e3a8a;
+  --color-theme-text: #ffffff;
+  --color-theme-hover: #ea580c; */
+
+  /* --color-theme-bg: #dbeafe;
+  --color-theme-text: #0f172a;
+  --color-theme-hover: #fb923c; */
 }
 
 @keyframes toast-fade {
@@ -33,4 +63,8 @@
     visibility: hidden;
     display: none !important;
   }
+}
+
+.btn-error {
+  background-color: rgb(228, 7, 7);
 }

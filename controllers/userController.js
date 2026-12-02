@@ -156,6 +156,15 @@ const getAllUsers = async (req, res, next) => {
   }
 };
 
+const getSingleEmpDetails = async (req, res, next) => {
+  try {
+    const data = await userService.getSingleUser(req.params);
+    return res.status(200).json(data);
+  } catch (error) {
+    next(error);
+  }
+};
+
 const createUser = async (req, res, next) => {
   try {
     const { user, msg } = await userService.createUser(req.body);
@@ -232,8 +241,9 @@ const getMe = async (req, res, next) => {
 
 const getMonthlyAttandenceReport = async (req, res, next) => {
   try {
+    console.log(req.body);
     const { excelBuffer, filename } =
-      await dashboardService.monthlyAttendanceReport();
+      await dashboardService.monthlyAttendanceReport(req.body);
 
     res.setHeader(
       "Content-Type",
@@ -248,6 +258,25 @@ const getMonthlyAttandenceReport = async (req, res, next) => {
   }
 };
 
+const monthlySingleUserReport = async (req, res, next) => {
+  try {
+    const { filename, excelBuffer, data } =
+      await dashboardService.monthlySingleUserReport({
+        id: req.params.id,
+        date: req.query.date,
+      });
+    // res.setHeader(
+    //   "Content-Type",
+    //   "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    // );
+    // res.setHeader("Content-Disposition", `attachment; filename=${filename}`);
+
+    return res.send(data);
+  } catch (error) {
+    next(error);
+  }
+};
+
 export {
   loginUser,
   saveFCMToken,
@@ -255,6 +284,7 @@ export {
   changePassword,
   logout,
   getAllUsers,
+  getSingleEmpDetails,
   createUser,
   editUser,
   uploadController,
@@ -262,4 +292,5 @@ export {
   getDashboradEmpStats,
   getMe,
   getMonthlyAttandenceReport,
+  monthlySingleUserReport,
 };

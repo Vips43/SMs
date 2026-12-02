@@ -190,7 +190,7 @@ export function EmpDetails({ user = {}, setToggle }) {
       <Section title="Government Identification">
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <Field label="Aadhaar Number" value={govtIds?.adhaar_number || "N/A"} />
-          <Field label="PAN Number" value={govtIds?.pan_number} classes='[&>div:last-child]:uppercase'/>
+          <Field label="PAN Number" value={govtIds?.pan_number} classes='[&>div:last-child]:uppercase' />
           <Field label="Voter ID Number" value={govtIds?.voter_number} />
 
           {[
@@ -396,7 +396,7 @@ export function EmpCard({ user = {}, setToggle }) {
     user?.familyDetails?.[0];
 
   return (
-    <div className="max-w-4xl mx-auto bg-white border border-gray-400 rounded-lg shadow-sm p-2 md:p-6">
+    <div className="max-w-2xl mx-auto bg-white border border-gray-400 rounded-lg shadow-sm p-2 md:p-6">
       <div className="flex flex-col sm:flex-row items-center sm:items-start gap-5 pb-2">
         <img
           src={user?.photo || defaultPhoto}

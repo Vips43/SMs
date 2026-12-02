@@ -80,6 +80,18 @@ const otherServices = {
     };
   },
 
+  dutyStartNotifications: async () => {
+    const { startOfDay, endOfDay } = startEndDate();
+    const users = await User.find({ "duty.startTime": "10:00" })
+      .select("fcmTokens duty firstname")
+      .populate({
+        path: "attendenceRecords",
+        match: { createdAt: { $gt: startOfDay, $lt: endOfDay } },
+      })
+      .lean({ virtuals: true });
+    return { users, msg: "success" };
+  },
+
   reminderNotification: async () => {
     const now = new Date();
     const { startOfDay, endOfDay } = startEndDate();

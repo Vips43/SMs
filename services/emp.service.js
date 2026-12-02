@@ -5,33 +5,24 @@ import Duty from "../models/dutyModel.js";
 import User from "../models/userModel.js";
 import {
   CHECKPOINT_WINDOWS,
+  formatWindowRange,
   getDistanceInMeteres,
+  isWithinWindow,
 } from "../utils/helperFunction.js";
 
 export const startEndDate = (start) => {
-  const startDate = start ? new Date(start) : new Date();
+  const istDateStr = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Kolkata",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(start ? new Date(start) : new Date());
 
-  const startOfDay = new Date(startDate.setUTCHours(0, 0, 0, 0));
-  const endOfDay = new Date(startDate.setUTCHours(23, 59, 59, 999));
+  const startOfDay = new Date(`${istDateStr}T00:00:00.000+05:30`);
+  const endOfDay = new Date(`${istDateStr}T23:59:59.999+05:30`);
 
   return { startOfDay, endOfDay };
 };
-
-function isWithinWindow(dateObj, config) {
-  const currentMinutes = dateObj.getHours() * 60 + dateObj.getMinutes();
-  const startMinutes = config.startHour * 60 + config.startMin;
-  const endMinutes = config.endHour * 60 + config.endMin;
-  return currentMinutes >= startMinutes && currentMinutes <= endMinutes;
-}
-
-function formatWindowRange(config) {
-  const fmt = (h, m) => {
-    const period = h >= 12 ? "PM" : "AM";
-    const twelve = h % 12 === 0 ? 12 : h % 12;
-    return `${String(twelve).padStart(2, "0")}:${String(m).padStart(2, "0")} ${period}`;
-  };
-  return `${fmt(config.startHour, config.startMin)} - ${fmt(config.endHour, config.endMin)}`;
-}
 
 export const calcTotalHours = (inTime) => {
   const now = new Date();
@@ -267,7 +258,7 @@ const empServices = {
             action: "STATUS_CHANGE",
             date: new Date(),
             changedBy: user.id,
-            reason,
+            reason: reason || "Administrative update",
           },
         ],
       });
@@ -282,7 +273,7 @@ const empServices = {
               action: "STATUS_CHANGE",
               date: new Date(),
               changedBy: user.id,
-              reason,
+              reason: reason || "Administrative update",
             },
           },
         },
@@ -347,21 +338,40 @@ const empServices = {
   },
 
   getCoOrdinates: async ({ coords, id }) => {
+    if (
+      !Array.isArray(coords) ||
+      coords.length !== 2 ||
+      !coords.every(Number.isFinite)
+    ) {
+      throw createError("Invalid coordinates", 400);
+    }
+
+    // Check whether employee has an active attendance
+    const attendance = await Attendence.findOne({
+      user: id,
+      status: { $in: ["Present", "Half-day"] },
+      checkInTime: { $ne: null },
+      checkOutTime: null,
+    }).sort({ createdAt: -1 });
+
+    if (!attendance) {
+      throw createError("No active attendance. GPS tracking stopped.", 403);
+    }
+
     const user = await User.findByIdAndUpdate(
       id,
-      {
-        $set: { "location.coordinates": coords },
-      },
-      { runValidators: true, returnDocument: true },
+      { $set: { "location.coordinates": coords } },
+      { runValidators: true, returnDocument: "after" },
     );
-    if (!user) throw createError("user not found", 404);
+
+    if (!user) throw createError("User not found", 404);
+
     return {
       success: true,
       location: user.location,
       user: { id: user._id, name: `${user.firstname} ${user.lastname}` },
     };
   },
-
   getAdvances: async ({ date, limit = 12, page = 1, search }) => {
     const matchQuery = {};
 

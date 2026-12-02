@@ -15,6 +15,7 @@ import Advance from "./pages/Advance";
 import useDocumentTitle from "./hooks/useDocumentTitle";
 import useNotifications from "./components/oth/Notifications";
 import AddEmployeeForm from "./components/employee/AddEmployeeForm";
+import EmployeeInfo from "./components/employee/EmployeeInfo";
 
 
 function App() {
@@ -68,6 +69,7 @@ function App() {
 
           <Route element={<ProtectedRoutes role={["admin", "operator"]} />}>
             <Route path="/employee" element={<Employees />} />
+            <Route path="/employee/:id" element={<EmployeeInfo />} />
             <Route path="/dashboard" element={<Dashboard />} />
             <Route path="/leave" element={<Leave />} />
           </Route>

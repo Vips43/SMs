@@ -17,6 +17,41 @@ export const createToken = async (user) => {
   return token;
 };
 
+export const dateFormat = (date) => {
+  // Return null entirely if there is no valid date
+  if (!date) return null;
+  const parsedDate = new Date(date);
+  if (isNaN(parsedDate.getTime())) return null;
+
+  return {
+    time: parsedDate.toLocaleTimeString("en-IN", {
+      hour: "2-digit",
+      minute: "2-digit",
+      timeZone: "Asia/kolkata",
+      hour12: false,
+    }),
+    date: parsedDate.toLocaleDateString("en-IN", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+    }),
+    dateWithDay: parsedDate.toLocaleDateString("en-IN", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+      weekday: "short",
+    }),
+    fullDateAndTime: parsedDate.toLocaleString("en-IN", {
+      day: "2-digit",
+      month: "short",
+      year: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      timeZone: "Asia/kolkata",
+    }),
+  };
+};
+
 export const createRefreshToken = (user) => {
   return jwt.sign({ id: user._id }, process.env.JWT_REFRESH_SECRET, {
     expiresIn: "7d",
@@ -128,7 +163,6 @@ function isWithinFiveMinutesBeforeEnd(now, dutyEndTime, referenceDate) {
   return now >= fiveMinsBeforeEnd;
 }
 
-
 export const CHECKPOINT_WINDOWS = {
   MID_DAY: {
     field: "midDayTime",
@@ -147,3 +181,40 @@ export const CHECKPOINT_WINDOWS = {
     endMin: 15,
   },
 };
+
+const ATTENDANCE_TIMEZONE = "Asia/Kolkata";
+
+export function getMinutesInTimezone(dateObj, timeZone = ATTENDANCE_TIMEZONE) {
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone,
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  }).formatToParts(dateObj);
+
+  const hours = Number(parts.find((part) => part.type === "hour")?.value ?? 0);
+  const minutes = Number(
+    parts.find((part) => part.type === "minute")?.value ?? 0,
+  );
+  return hours * 60 + minutes;
+}
+
+export function isWithinWindow(
+  dateObj,
+  config,
+  timeZone = ATTENDANCE_TIMEZONE,
+) {
+  const currentMinutes = getMinutesInTimezone(dateObj, timeZone);
+  const startMinutes = config.startHour * 60 + config.startMin;
+  const endMinutes = config.endHour * 60 + config.endMin;
+  return currentMinutes >= startMinutes && currentMinutes <= endMinutes;
+}
+
+export function formatWindowRange(config) {
+  const fmt = (h, m) => {
+    const period = h >= 12 ? "PM" : "AM";
+    const twelve = h % 12 === 0 ? 12 : h % 12;
+    return `${String(twelve).padStart(2, "0")}:${String(m).padStart(2, "0")} ${period}`;
+  };
+  return `${fmt(config.startHour, config.startMin)} - ${fmt(config.endHour, config.endMin)}`;
+}

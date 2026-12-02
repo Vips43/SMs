@@ -19,8 +19,6 @@ export const fetchFn = async (url, options = {}) => {
   });
 
   if (!res.ok) {
-    // Only clear session on 401 if it's not a login/auth check endpoint
-    // and we actually have an active user in the store
     if (
       res.status === 401 &&
       !url.includes("auth/") &&
@@ -28,15 +26,11 @@ export const fetchFn = async (url, options = {}) => {
     ) {
       const currentUser = useAuthStore.getState().user;
       if (currentUser) {
-        // 1. Fire the logout request first while the session context is still intact
         fetch(`/api/auth/logout`, {
           method: "POST",
           credentials: "include",
-        }).catch(() => {
-          // Ignore network errors during cleanup logout
-        });
+        }).catch(() => {});
 
-        // 2. Then clear local state and storage
         localStorage.removeItem("emp-user");
         useAuthStore.getState().clearUser();
       }

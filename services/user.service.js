@@ -4,6 +4,7 @@ import User from "../models/userModel.js";
 import {
   // createRefreshToken,
   createToken,
+  dateFormat,
   uploadToCloud,
 } from "../utils/helperFunction.js";
 import path from "path";
@@ -141,7 +142,6 @@ const userService = {
 
   getAllUsers: async (data = {}, me) => {
     const { name, email } = data;
-
     if (me.role === "employee") {
       const user = await User.findById(me.id).populate([
         { path: "attendenceRecords" },
@@ -207,6 +207,35 @@ const userService = {
     };
   },
 
+  getSingleUser: async ({ id }) => {
+    if (!id || !id.length === 24)
+      createError("User is not valid. Try again", 404);
+
+    const user = await User.findById(id)
+      .populate([
+        { path: "dutyRecords" },
+        {
+          path: "attendenceRecords",
+          populate: {
+            path: "history.changedBy",
+            select: "firstname middlename lastname",
+          },
+          options: { sort: { createdAt: -1 }, limit: 90 },
+        },
+        {
+          path: "advanceRecords",
+          options: { sort: { createdAt: -1 } },
+          populate: {
+            path: "givenBy",
+            select: "firstname middlename lastname",
+          },
+        },
+      ])
+      .lean();
+    if (!user) createError("User is not found, try again", 404);
+    return user;
+  },
+
   uploadFile: async (file) => {
     if (!file) {
       throw createError("No files uploaded", 400);
@@ -222,6 +251,7 @@ const userService = {
       filepath: cloudRes.secure_url,
     };
   },
+
   me: async ({ id }) => {
     const me = await User.findById(id)
       .select("firstname middlename lastname email role phone photo attendence")
@@ -355,16 +385,21 @@ export const dashboardService = {
 
     return { allPresent, allAbsent, allHalfday, allCheckouts };
   },
-  monthlyAttendanceReport: async () => {
+  monthlyAttendanceReport: async ({ month: monthInput } = {}) => {
     const now = new Date();
-    const year = now.getUTCFullYear();
-    const month = now.getUTCMonth();
 
-    const firstDay = new Date(Date.UTC(year, month, 1, 0, 0, 0, 0));
-    const lastDay = new Date(Date.UTC(year, month + 1, 0, 23, 59, 59, 999));
+    const [year, month] = monthInput
+      ? monthInput.split("-").map(Number)
+      : [now.getUTCFullYear(), now.getUTCMonth() + 1];
+
+    // Fixed month indexing
+    const firstDay = new Date(Date.UTC(year, month - 1, 1));
+    const lastDay = new Date(Date.UTC(year, month, 0, 23, 59, 59, 999));
+
     const daysInMonth = lastDay.getUTCDate();
 
     const IST_OFFSET_MS = 5.5 * 60 * 60 * 1000;
+
     const dayOf = (d) =>
       new Date(new Date(d).getTime() + IST_OFFSET_MS).getUTCDate();
 
@@ -385,43 +420,75 @@ export const dashboardService = {
       "TotalHalfDay",
     ];
 
-    const rows = users?.map((u) => {
-      const row = { Employee: `${u?.firstname} ${u?.lastname}`, Role: u?.role };
+    const rows = users.map((u) => {
+      const row = {
+        Employee: `${u?.firstname} ${u?.lastname}`,
+        Role: u?.role,
+      };
+
       for (let i = 1; i <= daysInMonth; i++) row[i] = "";
 
-      let present = 0,
-        absent = 0,
-        halfDay = 0;
+      let P = 0,
+        A = 0,
+        H = 0;
 
       const records = [...(u?.attendenceRecords || [])].sort(
         (a, b) => new Date(a?.createdAt) - new Date(b?.createdAt),
       );
-
       const byDay = {};
-      for (const att of records) byDay[dayOf(att?.createdAt)] = att?.status;
 
-      for (const [day, status] of Object.entries(byDay)) {
-        row[day] = status;
-        if (status === "Present") present++;
-        else if (status === "Absent") absent++;
-        else if (status === "Half-Day") halfDay++;
+      for (const att of records) {
+        byDay[dayOf(att?.createdAt)] = att;
       }
 
-      row.TotalPresent = present;
-      row.TotalAbsent = absent;
-      row.TotalHalfDay = halfDay;
+      for (const [day, att] of Object.entries(byDay)) {
+        const status = att?.status;
+        const checkIn = dateFormat(att?.checkInTime)?.time || "--:--";
+        const checkOut = dateFormat(att?.checkOutTime)?.time || "--:--";
+        row[day] =
+          status === "Present"
+            ? `P`
+            : status === "Absent"
+              ? "A"
+              : status === "Half-Day"
+                ? `H`
+                : "";
+
+        if (status === "Present") P++;
+        else if (status === "Absent") A++;
+        else if (status === "Half-Day") H++;
+      }
+
+      row.TotalPresent = P;
+      row.TotalAbsent = A;
+      row.TotalHalfDay = H;
+
       return row;
     });
+    console.log("byDay: ", rows);
 
     const worksheet = XLSX.utils.json_to_sheet(rows, { header: headers });
     const workbook = XLSX.utils.book_new();
+
     XLSX.utils.book_append_sheet(workbook, worksheet, "Monthly Attendance");
+
     const excelBuffer = XLSX.write(workbook, {
       bookType: "xlsx",
       type: "buffer",
     });
 
-    const label = `${firstDay.getUTCFullYear()}-${String(firstDay.getUTCMonth() + 1).padStart(2, "0")}`;
-    return { excelBuffer, filename: `Monthly_Attendance_${label}.xlsx` };
+    return {
+      excelBuffer,
+      filename: `Monthly_Attendance_${year}-${String(month).padStart(2, "0")}.xlsx`,
+    };
+  },
+  monthlySingleUserReport: async ({ id = "", date = "" }) => {
+    if (!id) createError("User id not available, try again", 404);
+    const user = await User.findById(id).populate([
+      { path: "dutyRecords" },
+      { path: "attendenceRecords" },
+    ]);
+
+    return { data: id };
   },
 };

@@ -68,3 +68,12 @@ export const midEveReminder = async (req, res, next) => {
     next(error);
   }
 };
+
+export const dutyStartReminder = async (req, res, next) => {
+  try {
+    const users = await otherServices.dutyStartNotifications();
+    res.status(200).json(users);
+  } catch (error) {
+    next(error);
+  }
+};
