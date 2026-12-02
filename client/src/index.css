@@ -6,10 +6,11 @@
   --font-signature: "Mr De Haviland", "Great Vibes", cursive;
   --font-inter: "Inter", sans-serif;
   --animate-toast-fade: toast-fade 4s cubic-bezier(0.4, 0, 0.2, 1) forwards;
-  
-  --color-theme-bg-hard: #C40C0C;
-  --color-theme-bg: #FF6500;
-  --color-theme-bg-light: #f78851;
+
+  --color-theme-bg: #a77f60;
+  --color-theme-bg-hard: #8a5f41;
+  --color-theme-bg-light: #f3e4c9;
+  --color-theme-hover: #6e3511;
   --color-theme-text: #ffffff;
   --color-theme-hover: #030460;
 

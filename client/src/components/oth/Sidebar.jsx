@@ -1,14 +1,17 @@
 import { useGetMe, useLogout } from "@/hooks/authHooks";
 import {
-  CircleDollarSign, Highlighter,
+  CircleDollarSign,
+  Highlighter,
   LayoutDashboard,
-  Library, LogOutIcon,
+  Library,
+  LogOutIcon,
   MapPin,
-  Users
+  Users,
 } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
-import logo from '../../assets/logo.png';
+import logo from "../../assets/logo.png";
 import { dateFormat } from "@/utils/helperfn";
+import InstallButton from "../InstallButton";
 
 const classes = "w-5 h-5 text-theme-text/80 transition-colors";
 const links = [
@@ -45,9 +48,8 @@ const links = [
 ];
 
 function Sidebar({ children }) {
-
   const { mutateAsync: logout, isPending: loggingOut } = useLogout();
-  const { data: me, isPending } = useGetMe()
+  const { data: me, isPending } = useGetMe();
 
   const checkIn = me?.attendenceRecords?.[0]?.checkInTime || null;
   const checkOut = me?.attendenceRecords?.[0]?.checkOutTime || null;
@@ -63,8 +65,6 @@ function Sidebar({ children }) {
       drawerCheckbox.checked = false;
     }
   };
-
-
 
   return (
     <div className="drawer lg:drawer-open h-dvh min-h-0 overflow-hidden">
@@ -83,7 +83,9 @@ function Sidebar({ children }) {
                 <Library />
               </label>
 
-              <span className="font-bold tracking-wide text-theme-text">SMs Menu</span>
+              <span className="font-bold tracking-wide text-theme-text">
+                SMs Menu
+              </span>
             </div>
 
             {/* Mobile avatar dropdown */}
@@ -147,7 +149,9 @@ function Sidebar({ children }) {
           </div>
 
           {/* Desktop profile accordion */}
-          {isPending ? <div className="skeleton bg-theme-bg-light mt-2 rounded-none h-20 w-full"></div> :
+          {isPending ? (
+            <div className="skeleton bg-theme-bg-light mt-2 rounded-none h-20 w-full"></div>
+          ) : (
             <div className="hidden lg:block w-full rounded-none mt-2 px-0 pb-4">
               <details className="collapse collapse-arrow pl-3 rounded-none bg-theme-bg-hard text-theme-text">
                 <summary className="collapse-title min-h-0 px-1 py-2 transition-colors">
@@ -179,7 +183,6 @@ function Sidebar({ children }) {
 
                 <div className="collapse-content px-3 text-theme-text">
                   <div className="border-t border-theme-hover pt-3">
-
                     <p className="mt-2 text-sm text-theme-text">
                       Check-in:{" "}
                       {checkIn
@@ -188,19 +191,21 @@ function Sidebar({ children }) {
                     </p>
                     <p className="mt-2 text-sm text-theme-text">
                       Check-out:{" "}
-                      {checkOut
-                        ? dateFormat(checkOut)?.fullDateAndTime
-                        : "---"}
+                      {checkOut ? dateFormat(checkOut)?.fullDateAndTime : "---"}
                     </p>
-                    {totalWorkingHours ?
+                    {totalWorkingHours ? (
                       <p className="text-theme-text">
                         <span className="font-medium">Total hours: </span>
                         {totalWorkingHours}
-                      </p> : ""}
+                      </p>
+                    ) : (
+                      ""
+                    )}
                   </div>
                 </div>
               </details>
-            </div>}
+            </div>
+          )}
 
           {/* Navigation Links */}
           <ul className="menu w-full grow py-4 pl-3 pr-0 gap-1.5">
@@ -215,13 +220,16 @@ function Sidebar({ children }) {
                     to={li.link}
                     onClick={handleLinkClick}
                     className={`flex focus-within:bg-theme-hover focus:text-theme-text items-center gap-4 py-3 px-4 rounded-l-xl rounded-r-none transition-all duration-200 group font-semibold text-sm text-theme-text
-                      ${isActive
-                        ? "bg-theme-hover border-l-4 text-theme-text border-l-blue-700 shadow-md scale-[1.02]"
-                        : "hover:bg-theme-hover/50 hover:text-theme-text"
+                      ${
+                        isActive
+                          ? "bg-theme-hover border-l-4 text-theme-text border-l-blue-700 shadow-md scale-[1.02]"
+                          : "hover:bg-theme-hover/50 hover:text-theme-text"
                       }`}
                   >
                     {/* Keeps the icon matching text colors correctly */}
-                    <span className={`${isActive ? "[&_svg]:text-theme-text" : ""}`}>
+                    <span
+                      className={`${isActive ? "[&_svg]:text-theme-text" : ""}`}
+                    >
                       {li.icon}
                     </span>
                     <span>{li.label}</span>
@@ -229,6 +237,10 @@ function Sidebar({ children }) {
                 </li>
               );
             })}
+
+            <li className="max-w-fit ">
+              <InstallButton />
+            </li>
 
             {/* Logout Action */}
             <li className="mt-auto mb-6 mr-3">
@@ -239,7 +251,9 @@ function Sidebar({ children }) {
                   logout();
                 }}
                 disabled={loggingOut}
-              >Logout</button>
+              >
+                Logout
+              </button>
             </li>
           </ul>
         </div>
@@ -249,7 +263,6 @@ function Sidebar({ children }) {
 }
 
 export default Sidebar;
-
 
 function ProfileDetails({ me, checkIn, checkOut, workingHour }) {
   return (
@@ -273,16 +286,13 @@ function ProfileDetails({ me, checkIn, checkOut, workingHour }) {
               .filter(Boolean)
               .join(" ") || "Employee"}
           </p>
-          <p className="truncate text-sm opacity-70">
-            {me?.email || "N/A"}
-          </p>
+          <p className="truncate text-sm opacity-70">{me?.email || "N/A"}</p>
         </div>
       </div>
 
       <div className="space-y-2 pt-3 text-sm">
         <p className="hidden">
-          <span className="font-medium">Phone:</span>{" "}
-          {me?.phone || "N/A"}
+          <span className="font-medium">Phone:</span> {me?.phone || "N/A"}
         </p>
 
         <p>
@@ -294,13 +304,16 @@ function ProfileDetails({ me, checkIn, checkOut, workingHour }) {
 
         <p>
           <span className="font-medium">Check-out:</span>
-          {checkOut ? dateFormat(checkOut)?.fullDateAndTime
-            : "---"}
+          {checkOut ? dateFormat(checkOut)?.fullDateAndTime : "---"}
         </p>
-        {workingHour ? <p>
-          <span className="font-medium">Total hours</span>
-          {workingHour}
-        </p> : ""}
+        {workingHour ? (
+          <p>
+            <span className="font-medium">Total hours</span>
+            {workingHour}
+          </p>
+        ) : (
+          ""
+        )}
       </div>
     </>
   );
