@@ -32,15 +32,3 @@ export const autoCheckoutUser = async (req, res) => {
   }
 };
 
-//test reminder
-export const startReminderCron = () => {
-  cron.schedule("* * * * *", async () => {
-    console.log("cron run");
-    try {
-      console.log("Running reminder cron...");
-      await otherServices.reminderNotification();
-    } catch (error) {
-      console.error("Cron execution error:", error);
-    }
-  });
-};

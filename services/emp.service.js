@@ -336,21 +336,40 @@ const empServices = {
   },
 
   getCoOrdinates: async ({ coords, id }) => {
+    if (
+      !Array.isArray(coords) ||
+      coords.length !== 2 ||
+      !coords.every(Number.isFinite)
+    ) {
+      throw createError("Invalid coordinates", 400);
+    }
+
+    // Check whether employee has an active attendance
+    const attendance = await Attendence.findOne({
+      user: id,
+      status: { $in: ["Present", "Half-day"] },
+      checkInTime: { $ne: null },
+      checkOutTime: null,
+    }).sort({ createdAt: -1 });
+
+    if (!attendance) {
+      throw createError("No active attendance. GPS tracking stopped.", 403);
+    }
+
     const user = await User.findByIdAndUpdate(
       id,
-      {
-        $set: { "location.coordinates": coords },
-      },
-      { runValidators: true, returnDocument: true },
+      { $set: { "location.coordinates": coords } },
+      { runValidators: true, returnDocument: "after" },
     );
-    if (!user) throw createError("user not found", 404);
+
+    if (!user) throw createError("User not found", 404);
+
     return {
       success: true,
       location: user.location,
       user: { id: user._id, name: `${user.firstname} ${user.lastname}` },
     };
   },
-
   getAdvances: async ({ date, limit = 12, page = 1, search }) => {
     const matchQuery = {};
 

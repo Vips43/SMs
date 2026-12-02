@@ -258,6 +258,25 @@ const getMonthlyAttandenceReport = async (req, res, next) => {
   }
 };
 
+const monthlySingleUserReport = async (req, res, next) => {
+  try {
+    const { filename, excelBuffer, data } =
+      await dashboardService.monthlySingleUserReport({
+        id: req.params.id,
+        date: req.query.date,
+      });
+    // res.setHeader(
+    //   "Content-Type",
+    //   "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    // );
+    // res.setHeader("Content-Disposition", `attachment; filename=${filename}`);
+
+    return res.send(data);
+  } catch (error) {
+    next(error);
+  }
+};
+
 export {
   loginUser,
   saveFCMToken,
@@ -273,4 +292,5 @@ export {
   getDashboradEmpStats,
   getMe,
   getMonthlyAttandenceReport,
+  monthlySingleUserReport,
 };

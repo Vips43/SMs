@@ -9,184 +9,268 @@ const receiver = new Receiver({
   nextSigningKey: process.env.QSTASH_NEXT_SIGNING_KEY,
 });
 
-// Convert HH:mm into minutes
-function parseTime(time) {
-  if (!time || typeof time !== "string") return null;
-  const match = /^(\d{1,2}):(\d{2})$/.exec(time.trim());
+const DEAD_TOKEN_CODES = new Set([
+  "messaging/registration-token-not-registered",
+  "messaging/invalid-registration-token",
+]);
+
+function toMinutes(timeStr) {
+  if (typeof timeStr !== "string") return null;
+  const match = /^(\d{1,2}):(\d{2})$/.exec(timeStr.trim());
   if (!match) return null;
+
   const hours = Number(match[1]);
   const minutes = Number(match[2]);
-  if (hours > 23 || minutes > 59) return null;
-
-  return hours * 60 + minutes;
+  return hours <= 23 && minutes <= 59 ? hours * 60 + minutes : null;
 }
 
-// Get current time in IST
-function getISTMinutes() {
+function getISTMinutes(date = new Date()) {
   const parts = new Intl.DateTimeFormat("en-GB", {
     timeZone: "Asia/Kolkata",
     hour: "2-digit",
     minute: "2-digit",
     hour12: false,
-  }).formatToParts(new Date());
+  }).formatToParts(date);
 
-  const hours = Number(parts.find((part) => part.type === "hour").value);
-  const minutes = Number(parts.find((part) => part.type === "minute").value);
+  const hours = Number(parts.find((p) => p.type === "hour")?.value ?? 0);
+  const minutes = Number(parts.find((p) => p.type === "minute")?.value ?? 0);
   return hours * 60 + minutes;
 }
 
-// Check whether duty started at least 10 minutes ago
-function isReminderDue(duty, nowMinutes) {
-  const start = parseTime(duty?.startTime);
-  const end = parseTime(duty?.endTime);
+function getSignedMinutesUntil(targetMin, nowMin) {
+  let diff = targetMin - nowMin;
+  if (diff < -720) diff += 1440;
+  if (diff > 720) diff -= 1440;
+  return diff;
+}
 
-  if (start === null || end === null) return false;
+async function lockDailyReminder(userId, reminderKey, startOfDay, now) {
+  const field = `reminders.${reminderKey}`;
+  const result = await User.updateOne(
+    {
+      _id: userId,
+      $or: [
+        { [field]: { $exists: false } },
+        { [field]: null },
+        { [field]: { $lt: startOfDay } },
+      ],
+    },
+    { $set: { [field]: now } },
+  );
+  return result.modifiedCount > 0;
+}
 
-  const shiftDuration = (end - start + 1440) % 1440;
-  if (shiftDuration === 0) return false;
-  const elapsed = (nowMinutes - start + 1440) % 1440;
-  if (elapsed >= shiftDuration) return false;
+async function notifyUser(user, { title, body, data }) {
+  const tokens = [
+    ...new Set((user.fcmTokens || []).map((t) => t?.token).filter(Boolean)),
+  ];
+  if (!tokens.length) return 0;
 
-  return elapsed >= 10;
+  const response = await getMessaging().sendEachForMulticast({
+    tokens,
+    notification: { title, body },
+    data: { ...data, userId: String(user._id) },
+  });
+
+  const deadTokens = response.responses
+    .map((item, idx) =>
+      !item.success && DEAD_TOKEN_CODES.has(item.error?.code)
+        ? tokens[idx]
+        : null,
+    )
+    .filter(Boolean);
+
+  if (deadTokens.length) {
+    await User.updateOne(
+      { _id: user._id },
+      { $pull: { fcmTokens: { token: { $in: deadTokens } } } },
+    );
+  }
+
+  return response.successCount;
+}
+
+export async function runCheckinReminders() {
+  const { startOfDay, endOfDay } = startEndDate();
+  const now = new Date();
+  const nowMin = getISTMinutes(now);
+
+  const checkedInIds = await Attendence.distinct("user", {
+    createdAt: { $gte: startOfDay, $lte: endOfDay },
+  });
+
+  const users = await User.find({
+    active: true,
+    _id: { $nin: checkedInIds },
+    "fcmTokens.0": { $exists: true },
+  }).select("+fcmTokens duty firstname");
+
+  let sent = 0;
+
+  for (const user of users) {
+    const start = toMinutes(user.duty?.startTime);
+    const end = toMinutes(user.duty?.endTime);
+    if (start === null || end === null) continue;
+
+    const shiftDuration = (end - start + 1440) % 1440;
+    const elapsed = (nowMin - start + 1440) % 1440;
+    if (shiftDuration === 0 || elapsed >= shiftDuration || elapsed < 10) {
+      continue;
+    }
+
+    const locked = await lockDailyReminder(
+      user._id,
+      "checkin",
+      startOfDay,
+      now,
+    );
+    if (!locked) continue;
+
+    sent += await notifyUser(user, {
+      title: "Duty Check-in Reminder",
+      body: `${user.firstname}, your duty started at ${user.duty.startTime}. Please mark your attendance.`,
+      data: { type: "DUTY_REMINDER" },
+    });
+  }
+
+  return { sent };
+}
+
+export async function runCheckoutReminders() {
+  const { startOfDay } = startEndDate();
+  const now = new Date();
+  const nowMin = getISTMinutes(now);
+
+  const openRecords = await Attendence.find({
+    status: { $in: ["Present", "Half-day"] },
+    checkInTime: { $gte: new Date(startOfDay.getTime() - 86400000) },
+    checkOutTime: null,
+  }).populate({
+    path: "user",
+    select: "firstname active duty +fcmTokens",
+  });
+
+  let sentCount = 0;
+
+  for (const rec of openRecords) {
+    const user = rec.user;
+    if (!user?.active || !user.fcmTokens?.length) continue;
+
+    const end = toMinutes(user.duty?.endTime);
+    if (end === null) continue;
+
+    const minutesUntilEnd = getSignedMinutesUntil(end, nowMin);
+
+    // Allowed anytime from 15 minutes before duty.endTime up to duty.endTime
+    if (minutesUntilEnd < 0 || minutesUntilEnd > 15) continue;
+
+    const locked = await lockDailyReminder(
+      user._id,
+      "checkout",
+      startOfDay,
+      now,
+    );
+    if (!locked) continue;
+
+    sentCount += await notifyUser(user, {
+      title: `Hello ${user.firstname || "there"}, Time to Check Out Soon!`,
+      body:
+        minutesUntilEnd === 0
+          ? `Your duty ends now (${user.duty.endTime}). Please remember to clock out.`
+          : `Your duty ends in ${minutesUntilEnd} minutes (${user.duty.endTime}). Please remember to clock out.`,
+      data: { type: "checkout_reminder" },
+    });
+  }
+
+  return { sentCount };
+}
+
+export async function autoCheckOut() {
+  const { startOfDay } = startEndDate();
+  const now = new Date();
+  const nowMin = getISTMinutes(now);
+
+  const attRecords = await Attendence.find({
+    status: { $in: ["Present", "Half-day"] },
+    checkInTime: { $gte: new Date(startOfDay.getTime() - 86400000) },
+    checkOutTime: null,
+  }).populate({
+    path: "user",
+    select: "duty.endTime",
+  });
+
+  let updatedCount = 0;
+  
+  
+  for (const rec of attRecords) {
+    const endTime = rec.user?.duty?.endTime;
+    const endMin = toMinutes(endTime);
+    if (endMin === null) continue;
+
+    const minsAfterEnd = (nowMin - endMin + 1440) % 1440;
+    if (minsAfterEnd < 10 || minsAfterEnd > 720) continue;
+
+    const hoursWorked = (now - new Date(rec.checkInTime)) / (1000 * 60 * 60);
+
+    rec.checkOutTime = now;
+    rec.totalWorkingHours =
+      hoursWorked > 0 ? Number(hoursWorked.toFixed(2)) : 0;
+    rec.history.push({
+      action: "CHECK_OUT",
+      status: rec.status,
+      changedBy: rec.user._id,
+      reason: `Automatic checked out 10m after duty end (${endTime})`,
+      date: now,
+    });
+
+    await rec.save();
+    updatedCount++;
+  }
+
+  return {
+    success: true,
+    updatedCount,
+    message:
+      updatedCount > 0
+        ? `Auto-checked out ${updatedCount} users successfully.`
+        : "No active attendance records eligible for auto-checkout.",
+  };
 }
 
 export async function dutyStartWebhook(req, res) {
   try {
-    const signature = req.get("Upstash-Signature");
-
-    const rawBody = req.rawBody;
-
-    // Skip signature verification only during local development
-    if (process.env.NODE_ENV === "prodcution") {
-      if (!signature || typeof rawBody !== "string") {
-        return res.status(401).json({
-          error: "Missing QStash signature or raw body",
-        });
-      }
-
-      const isValid = await receiver.verify({
-        signature,
-        body: rawBody,
-      });
-
-      if (!isValid) {
-        return res.status(401).json({
-          error: "Invalid QStash signature",
-        });
+    if (process.env.NODE_ENV === "prtion") {
+      const signature = req.get("Upstash-Signature");
+      if (
+        !signature ||
+        typeof req.rawBody !== "string" ||
+        !(await receiver.verify({ signature, body: req.rawBody }))
+      ) {
+        
+        return res.status(401).json({ error: "Invalid QStash signature" });
       }
     }
 
-    const { startOfDay, endOfDay } = startEndDate();
-    const now = new Date();
-    const nowMinutes = getISTMinutes();
+    const jobs = [
+      ["checkinReminder", runCheckinReminders],
+      ["checkoutReminder", runCheckoutReminders],
+      ["autoCheckout", autoCheckOut],
+    ];
 
-    // Employees who already checked in today
-    const checkedInIds = await Attendence.distinct("user", {
-      createdAt: {
-        $gte: startOfDay,
-        $lte: endOfDay,
-      },
-    });
+    const settled = await Promise.allSettled(jobs.map(([, fn]) => fn()));
+    const results = Object.fromEntries(
+      jobs.map(([name], i) => [
+        name,
+        settled[i].status === "fulfilled"
+          ? { ok: true, data: settled[i].value }
+          : { ok: false, error: settled[i].reason?.message || "Job failed" },
+      ]),
+    );
 
-    // Find active employees who have not checked in
-    const users = await User.find({
-      active: true,
-      _id: { $nin: checkedInIds },
-    }).select("+fcmTokens duty reminders firstname");
-
-    let sent = 0;
-    let skipped = 0;
-
-    for (const user of users) {
-      if (!isReminderDue(user.duty, nowMinutes)) {
-        skipped++;
-        console.log(user.firstname + " no reminder due");
-        continue;
-      }
-
-      const tokens = (user.fcmTokens || [])
-        .map((item) => item.token)
-        .filter(Boolean);
-
-      if (tokens.length === 0) {
-        skipped++;
-        console.log(user.firstname + " no tokens ");
-        continue;
-      }
-
-      // Mark reminder before sending to prevent duplicates
-      const result = await User.updateOne(
-        {
-          _id: user._id,
-          $or: [
-            { "reminders.checkin": { $exists: false } },
-            { "reminders.checkin": null },
-            { "reminders.checkin": { $lt: startOfDay } },
-          ],
-        },
-        {
-          $set: {
-            "reminders.checkin": now,
-          },
-        },
-      );
-
-      // Already reminded today
-      if (result.modifiedCount === 0) {
-        skipped++;
-        console.log(user.firstname + " no results found ");
-        continue;
-      }
-
-      const response = await getMessaging().sendEachForMulticast({
-        tokens,
-        notification: {
-          title: "Duty Check-in Reminder",
-          body: `${user.firstname} Your duty started at ${user.duty.startTime}. Please mark your attendance.`,
-        },
-        data: {
-          type: "DUTY_REMINDER",
-          userId: String(user._id),
-        },
-      });
-
-      // Remove invalid FCM tokens
-      const invalidTokens = response.responses
-        .map((item, index) =>
-          !item.success &&
-          item.error?.code === "messaging/registration-token-not-registered"
-            ? tokens[index]
-            : null,
-        )
-        .filter(Boolean);
-
-      if (invalidTokens.length > 0) {
-        await User.updateOne(
-          { _id: user._id },
-          {
-            $pull: {
-              fcmTokens: {
-                token: { $in: invalidTokens },
-              },
-            },
-          },
-        );
-      }
-
-      sent += response.successCount;
-    }
-
-    return res.status(200).json({
-      ok: true,
-      checkedEmployees: await User.countDocuments(),
-      sent,
-      skipped,
-    });
+    const hasError = settled.some((s) => s.status === "rejected");
+    return res.status(hasError ? 207 : 200).json({ ok: !hasError, results });
   } catch (error) {
-    console.error("Duty reminder webhook error:", error);
-
-    return res.status(500).json({
-      error: "Failed to send duty reminders",
-    });
+    console.error("Duty webhook error:", error);
+    return res.status(500).json({ error: "Failed to execute duty jobs" });
   }
 }

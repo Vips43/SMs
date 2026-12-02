@@ -17,6 +17,41 @@ export const createToken = async (user) => {
   return token;
 };
 
+export const dateFormat = (date) => {
+  // Return null entirely if there is no valid date
+  if (!date) return null;
+  const parsedDate = new Date(date);
+  if (isNaN(parsedDate.getTime())) return null;
+
+  return {
+    time: parsedDate.toLocaleTimeString("en-IN", {
+      hour: "2-digit",
+      minute: "2-digit",
+      timeZone: "Asia/kolkata",
+      hour12: false,
+    }),
+    date: parsedDate.toLocaleDateString("en-IN", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+    }),
+    dateWithDay: parsedDate.toLocaleDateString("en-IN", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric",
+      weekday: "short",
+    }),
+    fullDateAndTime: parsedDate.toLocaleString("en-IN", {
+      day: "2-digit",
+      month: "short",
+      year: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      timeZone: "Asia/kolkata",
+    }),
+  };
+};
+
 export const createRefreshToken = (user) => {
   return jwt.sign({ id: user._id }, process.env.JWT_REFRESH_SECRET, {
     expiresIn: "7d",
@@ -164,7 +199,11 @@ export function getMinutesInTimezone(dateObj, timeZone = ATTENDANCE_TIMEZONE) {
   return hours * 60 + minutes;
 }
 
-export function isWithinWindow(dateObj, config, timeZone = ATTENDANCE_TIMEZONE) {
+export function isWithinWindow(
+  dateObj,
+  config,
+  timeZone = ATTENDANCE_TIMEZONE,
+) {
   const currentMinutes = getMinutesInTimezone(dateObj, timeZone);
   const startMinutes = config.startHour * 60 + config.startMin;
   const endMinutes = config.endHour * 60 + config.endMin;

@@ -77,6 +77,7 @@ function EmployeeList({
               <th>Email</th>
               <th>Site</th>
               <th>Role</th>
+              <th>Duty Time</th>
               <th>Actions</th>
             </tr>
           </thead>
@@ -92,6 +93,9 @@ function EmployeeList({
                   </td>
                   <td className="px-4">
                     <div className="skeleton h-4 w-24"></div>
+                  </td>
+                  <td className="px-4 ">
+                    <div className="skeleton h-4 w-20"></div>
                   </td>
                   <td className="px-4 ">
                     <div className="skeleton h-4 w-20"></div>
@@ -123,8 +127,13 @@ function EmployeeList({
                   <td>{user?.email}</td>
                   <td>{user?.site?.name}</td>
                   <td>
-                    <p className={`badge badge-md badge-info ${badgeClr[user?.role.toLowerCase()]} capitalize`}>
+                    <p className={`badge badge-sm badge-info ${badgeClr[user?.role.toLowerCase()]} capitalize`}>
                       {user?.role}
+                    </p>
+                  </td>
+                  <td>
+                    <p className={`text-sm `}>
+                      {user?.duty?.startTime}-{user?.duty?.endTime}
                     </p>
                   </td>
                   <td

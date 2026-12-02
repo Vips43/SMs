@@ -4,6 +4,7 @@ import User from "../models/userModel.js";
 import {
   // createRefreshToken,
   createToken,
+  dateFormat,
   uploadToCloud,
 } from "../utils/helperFunction.js";
 import path from "path";
@@ -384,7 +385,6 @@ export const dashboardService = {
 
     return { allPresent, allAbsent, allHalfday, allCheckouts };
   },
-
   monthlyAttendanceReport: async ({ month: monthInput } = {}) => {
     const now = new Date();
 
@@ -410,7 +410,7 @@ export const dashboardService = {
         match: { createdAt: { $gte: firstDay, $lte: lastDay } },
       })
       .lean();
-    console.log(year, month);
+
     const headers = [
       "Employee",
       "Role",
@@ -428,34 +428,44 @@ export const dashboardService = {
 
       for (let i = 1; i <= daysInMonth; i++) row[i] = "";
 
-      let present = 0,
-        absent = 0,
-        halfDay = 0;
+      let P = 0,
+        A = 0,
+        H = 0;
 
       const records = [...(u?.attendenceRecords || [])].sort(
         (a, b) => new Date(a?.createdAt) - new Date(b?.createdAt),
       );
-
       const byDay = {};
 
       for (const att of records) {
-        byDay[dayOf(att?.createdAt)] = att?.status;
+        byDay[dayOf(att?.createdAt)] = att;
       }
 
-      for (const [day, status] of Object.entries(byDay)) {
-        row[day] = status;
+      for (const [day, att] of Object.entries(byDay)) {
+        const status = att?.status;
+        const checkIn = dateFormat(att?.checkInTime)?.time || "--:--";
+        const checkOut = dateFormat(att?.checkOutTime)?.time || "--:--";
+        row[day] =
+          status === "Present"
+            ? `P`
+            : status === "Absent"
+              ? "A"
+              : status === "Half-Day"
+                ? `H`
+                : "";
 
-        if (status === "Present") present++;
-        else if (status === "Absent") absent++;
-        else if (status === "Half-Day") halfDay++;
+        if (status === "Present") P++;
+        else if (status === "Absent") A++;
+        else if (status === "Half-Day") H++;
       }
 
-      row.TotalPresent = present;
-      row.TotalAbsent = absent;
-      row.TotalHalfDay = halfDay;
+      row.TotalPresent = P;
+      row.TotalAbsent = A;
+      row.TotalHalfDay = H;
 
       return row;
     });
+    console.log("byDay: ", rows);
 
     const worksheet = XLSX.utils.json_to_sheet(rows, { header: headers });
     const workbook = XLSX.utils.book_new();
@@ -471,5 +481,14 @@ export const dashboardService = {
       excelBuffer,
       filename: `Monthly_Attendance_${year}-${String(month).padStart(2, "0")}.xlsx`,
     };
+  },
+  monthlySingleUserReport: async ({ id = "", date = "" }) => {
+    if (!id) createError("User id not available, try again", 404);
+    const user = await User.findById(id).populate([
+      { path: "dutyRecords" },
+      { path: "attendenceRecords" },
+    ]);
+
+    return { data: id };
   },
 };
