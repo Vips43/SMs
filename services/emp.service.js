@@ -9,10 +9,7 @@ import {
   getDistanceInMeteres,
   isWithinWindow,
 } from "../utils/helperFunction.js";
-import {
-  scheduleCheckinReminder,
-  scheduleCheckoutJobs,
-} from "../controllers/qstash.js";
+import { scheduleCheckinReminder, scheduleCheckoutJobs } from "../controllers/qstash.js";
 
 export const startEndDate = (start) => {
   const istDateStr = new Intl.DateTimeFormat("en-CA", {
@@ -214,7 +211,7 @@ const empServices = {
         location: userLocation?.location,
       });
 
-      await existAtt.save();
+      await existAtt.save({ validateModifiedOnly: true });
       return {
         msg: `${config.label} marked successfully`,
         attendance: existAtt,

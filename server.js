@@ -127,7 +127,7 @@ app.get("/api/checkInreminder", dutyStartReminder);
 // app.post("/api/qstash/duty-start", dutyStartWebhook);
 app.get("/api/reminder-checkin", midEveReminder);
 
-app.get("api/qstash", qstashRoutes);
+app.use("/api/qstash", qstashRoutes);
 
 app.use(errorMiddleware);
 
