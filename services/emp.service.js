@@ -9,6 +9,10 @@ import {
   getDistanceInMeteres,
   isWithinWindow,
 } from "../utils/helperFunction.js";
+import {
+  scheduleCheckinReminder,
+  scheduleCheckoutJobs,
+} from "../controllers/qstash.js";
 
 export const startEndDate = (start) => {
   const istDateStr = new Intl.DateTimeFormat("en-CA", {
@@ -123,6 +127,8 @@ const empServices = {
           },
         ],
       });
+
+      await scheduleCheckoutJobs(user);
 
       return { msg: `Marked ${att.status}`, attendance: att };
     }
@@ -475,7 +481,7 @@ export const dutyServices = {
     const userId = data.id || data.userId;
     const changedById = reqUser?._id || reqUser?.id;
 
-    const user = await User.findById(userId);
+    const user = await User.findById(userId).select("+fcmTokens");
     if (!user) throw createError("User not found", 404);
 
     const normalizedDate = data.date ? new Date(data.date) : null;
@@ -509,6 +515,12 @@ export const dutyServices = {
     }
     await user.save();
 
+    try {
+      await scheduleCheckinReminder(user);
+    } catch (qstashErr) {
+      console.error("Failed to schedule QStash duty jobs:", qstashErr);
+    }
+
     // 3. Notify employee via FCM across up to 3 registered devices
     const validDevices = Array.isArray(user.fcmTokens)
       ? user.fcmTokens.filter(
@@ -518,6 +530,7 @@ export const dutyServices = {
 
     if (validDevices.length > 0) {
       try {
+        console.log("sending fcm");
         const tokens = validDevices.map((d) => d.token);
 
         const response = await getMessaging().sendEachForMulticast({

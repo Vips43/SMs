@@ -1,276 +1,98 @@
-import { Receiver } from "@upstash/qstash";
 import { getMessaging } from "firebase-admin/messaging";
 import User from "../models/userModel.js";
 import Attendence from "../models/attendenceModel.js";
 import { startEndDate } from "../services/emp.service.js";
+import { qstash, receiver } from "../server.js";
 
-const receiver = new Receiver({
-  currentSigningKey: process.env.QSTASH_CURRENT_SIGNING_KEY,
-  nextSigningKey: process.env.QSTASH_NEXT_SIGNING_KEY,
-});
+const BASE_WEBHOOK_URL = "https://s-ms.vercel.app/api/qstash/webhook";
 
-const DEAD_TOKEN_CODES = new Set([
-  "messaging/registration-token-not-registered",
-  "messaging/invalid-registration-token",
-]);
-
-function toMinutes(timeStr) {
+function getISTTimestamp(timeStr, offsetMinutes = 0) {
   if (typeof timeStr !== "string") return null;
-  const match = /^(\d{1,2}):(\d{2})$/.exec(timeStr.trim());
-  if (!match) return null;
+  const [hours, minutes] = timeStr.trim().split(":").map(Number);
+  if (isNaN(hours) || isNaN(minutes)) return null;
 
-  const hours = Number(match[1]);
-  const minutes = Number(match[2]);
-  return hours <= 23 && minutes <= 59 ? hours * 60 + minutes : null;
-}
-
-function getISTMinutes(date = new Date()) {
-  const parts = new Intl.DateTimeFormat("en-GB", {
-    timeZone: "Asia/Kolkata",
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: false,
-  }).formatToParts(date);
-
-  const hours = Number(parts.find((p) => p.type === "hour")?.value ?? 0);
-  const minutes = Number(parts.find((p) => p.type === "minute")?.value ?? 0);
-  return hours * 60 + minutes;
-}
-
-function getSignedMinutesUntil(targetMin, nowMin) {
-  let diff = targetMin - nowMin;
-  if (diff < -720) diff += 1440;
-  if (diff > 720) diff -= 1440;
-  return diff;
-}
-
-async function lockDailyReminder(userId, reminderKey, startOfDay, now) {
-  const field = `reminders.${reminderKey}`;
-  const result = await User.updateOne(
-    {
-      _id: userId,
-      $or: [
-        { [field]: { $exists: false } },
-        { [field]: null },
-        { [field]: { $lt: startOfDay } },
-      ],
-    },
-    { $set: { [field]: now } },
+  const now = new Date();
+  const istDate = now.toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+  const target = new Date(
+    `${istDate}T${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}:00+05:30`
   );
-  return result.modifiedCount > 0;
+  target.setMinutes(target.getMinutes() + offsetMinutes);
+
+  // Only return if the time is still in the future today
+  return target.getTime() > now.getTime() ? Math.floor(target.getTime() / 1000) : null;
 }
 
-async function notifyUser(user, { title, body, data }) {
-  const tokens = [
-    ...new Set((user.fcmTokens || []).map((t) => t?.token).filter(Boolean)),
-  ];
-  if (!tokens.length) return 0;
+async function isValidQStashRequest(req) {
+  if (process.env.NODE_ENV !== "production") return true;
+  const signature = req.get("Upstash-Signature");
+  return signature && req.rawBody ? receiver.verify({ signature, body: req.rawBody }) : false;
+}
 
-  const response = await getMessaging().sendEachForMulticast({
-    tokens,
-    notification: { title, body },
-    data: { ...data, userId: String(user._id) },
+// ==========================================
+// 1. REUSABLE SCHEDULER (Call at Midnight OR when Admin edits a shift)
+// ==========================================
+export async function scheduleUserCheckin(user) {
+  if (!user?.active || !user?.duty?.startTime) return null;
+
+  const notBefore = getISTTimestamp(user.duty.startTime, 10); // +10 mins after startTime
+  if (!notBefore) return null; // Already passed for today
+
+  const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+
+  return qstash.publishJSON({
+    url: `${BASE_WEBHOOK_URL}/checkin-reminder`,
+    body: { userId: String(user._id), scheduledStartTime: user.duty.startTime },
+    notBefore,
+    deduplicationId: `checkin-${user._id}-${today}-${user.duty.startTime.replace(":", "")}`,
   });
+}
 
-  const deadTokens = response.responses
-    .map((item, idx) =>
-      !item.success && DEAD_TOKEN_CODES.has(item.error?.code)
-        ? tokens[idx]
-        : null,
-    )
-    .filter(Boolean);
+// ==========================================
+// 2. MIDNIGHT CRON WEBHOOK (Runs once at 12:05 AM IST)
+// ==========================================
+export async function dailySyncWebhook(req, res) {
+  if (!(await isValidQStashRequest(req))) return res.status(401).json({ error: "Unauthorized" });
 
-  if (deadTokens.length) {
-    await User.updateOne(
-      { _id: user._id },
-      { $pull: { fcmTokens: { token: { $in: deadTokens } } } },
-    );
+  const users = await User.find({ active: true, "duty.startTime": { $ne: null } }).select("_id duty active");
+  await Promise.allSettled(users.map((u) => scheduleUserCheckin(u)));
+
+  return res.status(200).json({ ok: true, count: users.length });
+}
+
+// ==========================================
+// 3. SHIFT REMINDER WEBHOOK (Wakes up at exact shift time)
+// ==========================================
+export async function checkinReminderWebhook(req, res) {
+  if (!(await isValidQStashRequest(req))) return res.status(401).json({ error: "Unauthorized" });
+
+  const { userId, scheduledStartTime } = req.body || {};
+  const user = await User.findById(userId).select("+fcmTokens duty firstname active");
+
+  // Skip if inactive or admin changed shift time after queuing
+  if (!user?.active || user.duty?.startTime !== scheduledStartTime) {
+    return res.status(200).json({ ok: true, skipped: true });
   }
 
-  return response.successCount;
-}
-
-export async function runCheckinReminders() {
+  // Skip if already checked in today
   const { startOfDay, endOfDay } = startEndDate();
-  const now = new Date();
-  const nowMin = getISTMinutes(now);
-
-  const checkedInIds = await Attendence.distinct("user", {
+  const alreadyCheckedIn = await Attendence.exists({
+    user: userId,
     createdAt: { $gte: startOfDay, $lte: endOfDay },
   });
 
-  const users = await User.find({
-    active: true,
-    _id: { $nin: checkedInIds },
-    "fcmTokens.0": { $exists: true },
-  }).select("+fcmTokens duty firstname");
-
-  let sent = 0;
-
-  for (const user of users) {
-    const start = toMinutes(user.duty?.startTime);
-    const end = toMinutes(user.duty?.endTime);
-    if (start === null || end === null) continue;
-
-    const shiftDuration = (end - start + 1440) % 1440;
-    const elapsed = (nowMin - start + 1440) % 1440;
-    if (shiftDuration === 0 || elapsed >= shiftDuration || elapsed < 10) {
-      continue;
+  if (!alreadyCheckedIn && user.fcmTokens?.length) {
+    const tokens = [...new Set(user.fcmTokens.map((t) => t?.token).filter(Boolean))];
+    if (tokens.length) {
+      await getMessaging().sendEachForMulticast({
+        tokens,
+        notification: {
+          title: "Duty Check-in Reminder",
+          body: `${user.firstname}, your duty started at ${user.duty.startTime}. Please mark your attendance.`,
+        },
+        data: { type: "DUTY_REMINDER", url: "/attendence" },
+      });
     }
-
-    const locked = await lockDailyReminder(
-      user._id,
-      "checkin",
-      startOfDay,
-      now,
-    );
-    if (!locked) continue;
-
-    sent += await notifyUser(user, {
-      title: "Duty Check-in Reminder",
-      body: `${user.firstname}, your duty started at ${user.duty.startTime}. Please mark your attendance.`,
-      data: { type: "DUTY_REMINDER" },
-    });
   }
 
-  return { sent };
-}
-
-export async function runCheckoutReminders() {
-  const { startOfDay } = startEndDate();
-  const now = new Date();
-  const nowMin = getISTMinutes(now);
-
-  const openRecords = await Attendence.find({
-    status: { $in: ["Present", "Half-day"] },
-    checkInTime: { $gte: new Date(startOfDay.getTime() - 86400000) },
-    checkOutTime: null,
-  }).populate({
-    path: "user",
-    select: "firstname active duty +fcmTokens",
-  });
-
-  let sentCount = 0;
-
-  for (const rec of openRecords) {
-    const user = rec.user;
-    if (!user?.active || !user.fcmTokens?.length) continue;
-
-    const end = toMinutes(user.duty?.endTime);
-    if (end === null) continue;
-
-    const minutesUntilEnd = getSignedMinutesUntil(end, nowMin);
-
-    // Allowed anytime from 15 minutes before duty.endTime up to duty.endTime
-    if (minutesUntilEnd < 0 || minutesUntilEnd > 15) continue;
-
-    const locked = await lockDailyReminder(
-      user._id,
-      "checkout",
-      startOfDay,
-      now,
-    );
-    if (!locked) continue;
-
-    sentCount += await notifyUser(user, {
-      title: `Hello ${user.firstname || "there"}, Time to Check Out Soon!`,
-      body:
-        minutesUntilEnd === 0
-          ? `Your duty ends now (${user.duty.endTime}). Please remember to clock out.`
-          : `Your duty ends in ${minutesUntilEnd} minutes (${user.duty.endTime}). Please remember to clock out.`,
-      data: { type: "checkout_reminder" },
-    });
-  }
-
-  return { sentCount };
-}
-
-export async function autoCheckOut() {
-  const { startOfDay } = startEndDate();
-  const now = new Date();
-  const nowMin = getISTMinutes(now);
-
-  const attRecords = await Attendence.find({
-    status: { $in: ["Present", "Half-day"] },
-    checkInTime: { $gte: new Date(startOfDay.getTime() - 86400000) },
-    checkOutTime: null,
-  }).populate({
-    path: "user",
-    select: "duty.endTime",
-  });
-
-  let updatedCount = 0;
-  
-  
-  for (const rec of attRecords) {
-    const endTime = rec.user?.duty?.endTime;
-    const endMin = toMinutes(endTime);
-    if (endMin === null) continue;
-
-    const minsAfterEnd = (nowMin - endMin + 1440) % 1440;
-    if (minsAfterEnd < 10 || minsAfterEnd > 720) continue;
-
-    const hoursWorked = (now - new Date(rec.checkInTime)) / (1000 * 60 * 60);
-
-    rec.checkOutTime = now;
-    rec.totalWorkingHours =
-      hoursWorked > 0 ? Number(hoursWorked.toFixed(2)) : 0;
-    rec.history.push({
-      action: "CHECK_OUT",
-      status: rec.status,
-      changedBy: rec.user._id,
-      reason: `Automatic checked out 10m after duty end (${endTime})`,
-      date: now,
-    });
-
-    await rec.save();
-    updatedCount++;
-  }
-
-  return {
-    success: true,
-    updatedCount,
-    message:
-      updatedCount > 0
-        ? `Auto-checked out ${updatedCount} users successfully.`
-        : "No active attendance records eligible for auto-checkout.",
-  };
-}
-
-export async function dutyStartWebhook(req, res) {
-  try {
-    if (process.env.NODE_ENV === "prtion") {
-      const signature = req.get("Upstash-Signature");
-      if (
-        !signature ||
-        typeof req.rawBody !== "string" ||
-        !(await receiver.verify({ signature, body: req.rawBody }))
-      ) {
-        
-        return res.status(401).json({ error: "Invalid QStash signature" });
-      }
-    }
-
-    const jobs = [
-      ["checkinReminder", runCheckinReminders],
-      ["checkoutReminder", runCheckoutReminders],
-      ["autoCheckout", autoCheckOut],
-    ];
-
-    const settled = await Promise.allSettled(jobs.map(([, fn]) => fn()));
-    const results = Object.fromEntries(
-      jobs.map(([name], i) => [
-        name,
-        settled[i].status === "fulfilled"
-          ? { ok: true, data: settled[i].value }
-          : { ok: false, error: settled[i].reason?.message || "Job failed" },
-      ]),
-    );
-
-    const hasError = settled.some((s) => s.status === "rejected");
-    return res.status(hasError ? 207 : 200).json({ ok: !hasError, results });
-  } catch (error) {
-    console.error("Duty webhook error:", error);
-    return res.status(500).json({ error: "Failed to execute duty jobs" });
-  }
+  return res.status(200).json({ ok: true });
 }

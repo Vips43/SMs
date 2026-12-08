@@ -10,6 +10,7 @@ import fileUpload from "express-fileupload";
 import { v2 as cloudinary } from "cloudinary";
 import { initializeApp, getApps, cert } from "firebase-admin/app";
 import dns from "node:dns";
+dotenv.config();
 
 import connectDB from "./conn/connectDB.js";
 import errorMiddleware from "./middleware/errorMiddleware.js";
@@ -26,10 +27,18 @@ import {
   midEveReminder,
   testNotification,
 } from "./controllers/otherController.js";
+import { Client, Receiver } from "@upstash/qstash";
+import qstashRoutes from "./routes/qstashRoutes.js";
 // import { dutyStartWebhook } from "./controllers/qstash.js";
 
 dns.setServers(["8.8.8.8", "1.1.1.1"]);
-dotenv.config();
+
+export const qstash = new Client({ token: process.env.QSTASH_TOKEN });
+
+export const receiver = new Receiver({
+  currentSigningKey: process.env.QSTASH_CURRENT_SIGNING_KEY,
+  nextSigningKey: process.env.QSTASH_NEXT_SIGNING_KEY,
+});
 
 if (!getApps().length) {
   try {
@@ -59,7 +68,13 @@ app.use(
 );
 
 app.use(morgan("dev"));
-app.use(express.json());
+app.use(
+  express.json({
+    verify: (req, _res, buf) => {
+      req.rawBody = buf.toString("utf8");
+    },
+  }),
+);
 app.use(express.urlencoded({ extended: true }));
 app.use(fileUpload({ createParentPath: true }));
 
@@ -111,6 +126,8 @@ app.get("/api/checkInreminder", dutyStartReminder);
 
 // app.post("/api/qstash/duty-start", dutyStartWebhook);
 app.get("/api/reminder-checkin", midEveReminder);
+
+app.get("api/qstash", qstashRoutes);
 
 app.use(errorMiddleware);
 
