@@ -19,7 +19,7 @@ const app = initializeApp({
   storageBucket: "notification-9d3ab.firebasestorage.app",
   messagingSenderId: "168780514012",
   appId: "1:168780514012:web:2492ad8ed9d135f615ea19",
-  measurementId: "G-VJYRL67T9K",
+  measurementId: "G-VJYRL67T9K"
 });
 
 const messaging = getMessaging(app);
@@ -29,7 +29,7 @@ const toBase64 = (buffer) =>
 
 export const requestForToken = async () => {
   try {
-    const vapidKey =
+    const VAPID_KEY =
       "BKHyHYzB2d1ecg5HgPs6ETzb2-jAq8c0uRuQU2JyPo6pg5ijFEJGRhiEaqjyZPFL9p_JoenPeq57QGtydvAJIlQ";
 
     if (!("serviceWorker" in navigator)) return null;

@@ -1,38 +1,73 @@
 /* eslint-disable */
-import React, { useState } from "react"
-import DashboardStats from "@/components/admin/DashboardStats"
-import DashboardTable from "@/components/admin/DashboardTable"
-import { useGetDashboardStats, useGetDashboardUserStats, useGetMonthlyReports } from "@/hooks/authHooks"
-import { useGetDuties } from "@/hooks/empHooks"
-import { dateFormat } from "@/utils/helperfn"
-import ModalButton from "@/components/oth/ModalButton"
+import React, { useState } from "react";
+import DashboardStats from "@/components/admin/DashboardStats";
+import DashboardTable from "@/components/admin/DashboardTable";
+import {
+  useGetDashboardStats,
+  useGetDashboardUserStats,
+  useGetMonthlyReports,
+  usePlayTestNotification,
+} from "@/hooks/authHooks";
+import ModalButton from "@/components/oth/ModalButton";
 
 const TABS = [
-  { label: "All Present", prop: "presents", key: "allPresent", name: "presents" },
+  {
+    label: "All Present",
+    prop: "presents",
+    key: "allPresent",
+    name: "presents",
+  },
   { label: "All Absents", prop: "absents", key: "allAbsent", name: "absents" },
   { label: "Half-Day", prop: "halfday", key: "allHalfday", name: "halfday" },
-  { label: "All Checkouts", prop: "checkouts", key: "allCheckouts", name: "checkouts" },
+  {
+    label: "All Checkouts",
+    prop: "checkouts",
+    key: "allCheckouts",
+    name: "checkouts",
+  },
 ];
 
 function Dashboard() {
   const [date, setDate] = useState(new Date().toISOString().split("T")[0]);
   const [month, setMonth] = useState(() =>
-    new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" }).slice(0, 7)
+    new Date()
+      .toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" })
+      .slice(0, 7),
   );
   // const [currentDate, setCurrentDate] = useState(new Date().toISOString().split('T')[0]);
-  const { data: userStats, } = useGetDashboardUserStats(date, { staleTime: 3 * 60 * 1000 });
-  const { data: statsData, isPending: gettingStats } = useGetDashboardStats(date,{ staleTime: 3 * 60 * 1000 });
+  const { data: userStats } = useGetDashboardUserStats(date, {
+    staleTime: 3 * 60 * 1000,
+  });
+  const { data: statsData, isPending: gettingStats } = useGetDashboardStats(
+    date,
+    { staleTime: 3 * 60 * 1000 },
+  );
+
   const { mutateAsync: reports } = useGetMonthlyReports();
-  // const { data: dutyData, } = useGetDuties({ date: currentDate });
-console.log(userStats)
+  const { mutate: triggerTestNotification, isPending } =
+    usePlayTestNotification();
+
   return (
     <div className="h-[calc(100dvh-5rem)] lg:h-dvh overflow-hidden px-4 sm:px-6 flex flex-col">
       <header className="my-3 shrink-0">
         <div className="flex justify-between">
           <h2 className="text-3xl font-bold">Dashboard</h2>
-          <ModalButton title="Reports" id="reports_modal" modalClass="w-full max-w-md">
+          <button
+            type="button"
+            disabled={isPending }
+            onClick={() => triggerTestNotification('6ad22c9508f3964cd999d419')}
+          >
+            {isPending ? "Sending..." : "Play"}
+          </button>
+          <ModalButton
+            title="Reports"
+            id="reports_modal"
+            modalClass="w-full max-w-md"
+          >
             <div className="flex flex-col gap-4 p-2">
-              <h4 className="text-2xl font-semibold">Generate Monthly Report</h4>
+              <h4 className="text-2xl font-semibold">
+                Generate Monthly Report
+              </h4>
 
               <div className="flex flex-col gap-1.5">
                 <label htmlFor="report-month" className="text-sm font-semibold">
@@ -42,7 +77,7 @@ console.log(userStats)
                   id="report-month"
                   type="month"
                   value={month}
-                  onChange={e => setMonth(e.target.value)}
+                  onChange={(e) => setMonth(e.target.value)}
                   className="input input-bordered w-full"
                 />
                 <button
@@ -56,8 +91,12 @@ console.log(userStats)
             </div>
           </ModalButton>
 
-
-          <input type="date" className="input w-fit" value={date} onChange={(e) => setDate(e.target.value)} />
+          <input
+            type="date"
+            className="input w-fit"
+            value={date}
+            onChange={(e) => setDate(e.target.value)}
+          />
         </div>
       </header>
 
@@ -76,7 +115,10 @@ console.log(userStats)
               defaultChecked={i === 0}
             />
             <div className="tab-content bg-white border-theme-bg p-0 rounded-b-box shadow-sm w-full min-h-0 overflow-hidden">
-              <DashboardTable {...{ [t.prop]: userStats?.[t.key] }} label={t.name} />
+              <DashboardTable
+                {...{ [t.prop]: userStats?.[t.key] }}
+                label={t.name}
+              />
             </div>
           </React.Fragment>
         ))}
@@ -85,13 +127,11 @@ console.log(userStats)
         <div className="tab-content bg-base-100 border-base-300 p-0 rounded-b-box shadow-sm w-full h-[calc(100%-var(--tab-height))] min-h-0 overflow-hidden">
           <Duties dutyData={dutyData} currentDate={currentDate} setCurrentDate={setCurrentDate} />
         </div> */}
-
       </div>
     </div>
-  )
+  );
 }
 export default Dashboard;
-
 
 // const MoveMent = ({ onClick }) => <button onClick={onClick} className="cursor-pointer">◀ Prev</button>;
 // const MoveRight = ({ onClick }) => <button onClick={onClick} className="cursor-pointer">Next ▶</button>;

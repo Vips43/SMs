@@ -1,12 +1,34 @@
-
 import { useEffect } from "react";
 import { onForegroundMessage, requestForToken } from "@/firebase";
 import { fetchFn } from "@/utils/queryClient";
 import { getCreateDeviceId, getDeviceLabel } from "@/utils/device";
 
 const notificationSound = new Audio("/audio/notification1.mp3");
+notificationSound.preload = "auto";
 
 export default function useNotifications(userId) {
+  useEffect(() => {
+    const unlockAudio = () => {
+      notificationSound
+        .play()
+        .then(() => {
+          notificationSound.pause();
+          notificationSound.currentTime = 0;
+        })
+        .catch(() => {});
+
+      window.removeEventListener("click", unlockAudio);
+      window.removeEventListener("keydown", unlockAudio);
+    };
+
+    window.addEventListener("click", unlockAudio);
+    window.addEventListener("keydown", unlockAudio);
+
+    return () => {
+      window.removeEventListener("click", unlockAudio);
+      window.removeEventListener("keydown", unlockAudio);
+    };
+  }, []);
   // Register FCM token
   useEffect(() => {
     if (!userId) return;
@@ -16,9 +38,9 @@ export default function useNotifications(userId) {
     const registerToken = async () => {
       try {
         const token = await requestForToken();
-        console.log(token)
+        console.log(token);
         if (!token || cancelled) {
-          console.log('no fcm token')
+          console.log("no fcm token");
           return;
         }
 
@@ -59,9 +81,7 @@ export default function useNotifications(userId) {
       if (Notification.permission !== "granted") return;
 
       const title =
-        payload?.notification?.title ||
-        payload?.data?.title ||
-        "Duty Updated";
+        payload?.notification?.title || payload?.data?.title || "Duty Updated";
 
       const body =
         payload?.notification?.body ||
@@ -81,7 +101,7 @@ export default function useNotifications(userId) {
       await registration.showNotification(title, {
         body,
         icon: "/vite.svg",
-        silent: true,
+        // silent: true,
         data: { url },
       });
     });

@@ -44,6 +44,9 @@ export const testNotification = async (req, res, next) => {
       data: {
         type: "test_notification",
         userId: user._id.toString(),
+        title: "Test Notification 🔔",
+        body: `Hello ${user.firstName || user.firstname || "User"}, your FCM notification is working!`,
+        url: "/dashboard",
       },
     });
 

@@ -5,6 +5,14 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 const deviceId = getCreateDeviceId();
 
+export const usePlayTestNotification = () => {
+  return useMutation({
+    mutationFn: async (userId) => {
+      return await fetchFn(`testreminders?userId=${userId}`);
+    },
+  });
+};
+
 const useLoginMutation = () => {
   const qc = useQueryClient();
 
@@ -24,7 +32,6 @@ const useLoginMutation = () => {
     },
   });
 };
-
 
 const useLogout = () => {
   const qc = useQueryClient();

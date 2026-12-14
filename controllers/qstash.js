@@ -4,7 +4,7 @@ import Attendence from "../models/attendenceModel.js";
 import { startEndDate } from "../services/emp.service.js";
 import { qstash, receiver } from "../server.js";
 
-const BASE_WEBHOOK_URL = import.meta.env.FRONTEND_QSTASH;
+const BASE_WEBHOOK_URL = process.env.FRONTEND_QSTASH;
 
 const DEAD_TOKEN_CODES = new Set([
   "messaging/registration-token-not-registered",

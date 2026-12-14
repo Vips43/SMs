@@ -56,7 +56,7 @@ function MapRecenter({ coords }) {
 
 function AddSite({ siteData, modalId = "addSiteModal" }) {
   const isEditing = Boolean(siteData?._id);
-console.log(siteData)
+
   const [coordinates, setCoordinates] = useState(DEFAULT_COORDS);
   const [locating, setLocating] = useState(false);
 
