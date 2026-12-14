@@ -3,7 +3,9 @@ import { onForegroundMessage, requestForToken } from "@/firebase";
 import { fetchFn } from "@/utils/queryClient";
 import { getCreateDeviceId, getDeviceLabel } from "@/utils/device";
 
-const notificationSound = new Audio("/audio/notification1.mp3");
+// const notificationSound = new Audio("/audio/notification1.wav");
+const notificationSound = new Audio("/audio/notificaiton.wav");
+// const notificationSound = new Audio("/audio/fahhhhh.wav");
 notificationSound.preload = "auto";
 
 export default function useNotifications(userId) {
@@ -101,7 +103,7 @@ export default function useNotifications(userId) {
       await registration.showNotification(title, {
         body,
         icon: "/vite.svg",
-        // silent: true,
+        silent: true,
         data: { url },
       });
     });

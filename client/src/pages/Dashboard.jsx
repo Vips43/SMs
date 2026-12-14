@@ -50,19 +50,29 @@ function Dashboard() {
   return (
     <div className="h-[calc(100dvh-5rem)] lg:h-dvh overflow-hidden px-4 sm:px-6 flex flex-col">
       <header className="my-3 shrink-0">
-        <div className="flex justify-between">
-          <h2 className="text-3xl font-bold">Dashboard</h2>
+        <div className="flex justify-between items-center gap-2">
+          <div>
+            <h2 className="text-3xl font-bold">Dashboard</h2>
+            <input
+              type="date"
+              className="input w-fit input-xs"
+              value={date}
+              onChange={(e) => setDate(e.target.value)}
+            />
+          </div>
           <button
             type="button"
-            disabled={isPending }
-            onClick={() => triggerTestNotification('6ad22c9508f3964cd999d419')}
+            className="ml-auto btn btn-xs "
+            disabled={isPending}
+            onClick={() => triggerTestNotification("6ad22c9508f3964cd999d419")}
           >
             {isPending ? "Sending..." : "Play"}
           </button>
           <ModalButton
             title="Reports"
             id="reports_modal"
-            modalClass="w-full max-w-md"
+            modalClass="w-full max-w-md "
+            btn="btn-xs"
           >
             <div className="flex flex-col gap-4 p-2">
               <h4 className="text-2xl font-semibold">
@@ -90,13 +100,6 @@ function Dashboard() {
               </div>
             </div>
           </ModalButton>
-
-          <input
-            type="date"
-            className="input w-fit"
-            value={date}
-            onChange={(e) => setDate(e.target.value)}
-          />
         </div>
       </header>
 
@@ -110,11 +113,11 @@ function Dashboard() {
             <input
               type="radio"
               name="my_tabs_6"
-              className="tab font-bold"
+              className="tab font-semibold text-white/80 hover:text-white checked:bg-[#f96316] checked:text-white rounded-lg transition-colors"
               aria-label={t.label}
               defaultChecked={i === 0}
             />
-            <div className="tab-content bg-white border-theme-bg p-0 rounded-b-box shadow-sm w-full min-h-0 overflow-hidden">
+            <div className="tab-content bg-white border border-slate-200 border-t-0 p-0 rounded-b-xl shadow-sm w-full min-h-0 overflow-hidden">
               <DashboardTable
                 {...{ [t.prop]: userStats?.[t.key] }}
                 label={t.name}
@@ -132,64 +135,3 @@ function Dashboard() {
   );
 }
 export default Dashboard;
-
-// const MoveMent = ({ onClick }) => <button onClick={onClick} className="cursor-pointer">◀ Prev</button>;
-// const MoveRight = ({ onClick }) => <button onClick={onClick} className="cursor-pointer">Next ▶</button>;
-
-// function Duties({ dutyData, currentDate, setCurrentDate }) {
-//   // Helper function to shift days
-//   const handleDateChange = (daysToMove) => {
-//     const date = new Date(currentDate);
-//     date.setDate(date.getDate() + daysToMove);
-//     // Format back to YYYY-MM-DD
-//     const formattedDate = date.toISOString().split('T')[0];
-//     setCurrentDate(formattedDate);
-//   };
-//   // Handle manual input changes
-//   const handleInputChange = (e) => {
-//     setCurrentDate(e.target.value);
-//   };
-
-//   return (
-//     <div>
-//       <div className="flex justify-between m-1 rounded-md bg-gray-200 px-2">
-//         <MoveMent onClick={() => handleDateChange(-1)} />
-//         <input
-//           type="date"
-//           value={currentDate}
-//           onChange={handleInputChange}
-//           className="border p-1 rounded input"
-//         />
-//         <MoveRight onClick={() => handleDateChange(1)} />
-//       </div>
-//       <div className="max-h-full h-full overflow-auto">
-//         <table className="table table-pin-rows table-pin-cols w-full min-w-2xl">
-//           <thead className="[&_th]:bg-gray-300">
-//             <tr>
-//               <th>#</th>
-//               <th>Name</th>
-//               <th>Duty Start Time</th>
-//               <th>Duty End Time</th>
-//               <th>Instruction</th>
-//             </tr>
-//           </thead>
-//           <tbody>
-//             {dutyData?.length > 0 ? dutyData?.map((d, idx) => {
-//               return (
-//                 <tr key={d?._id}>
-//                   <td>{idx + 1}</td>
-//                   <td>{d?.user?.firstname} {d?.user?.middlename} {d?.user?.lastname}</td>
-//                   <td>{dateFormat(d?.startTime)?.fullDateAndTime}</td>
-//                   <td>{dateFormat(d?.endTime)?.fullDateAndTime}</td>
-//                   <td>{d?.instruction}</td>
-//                 </tr>
-//               )
-//             }) : <tr>
-//               <td colSpan={5} className="text-center py-12">No Duties found</td>
-//             </tr>}
-//           </tbody>
-//         </table>
-//       </div>
-//     </div>
-//   )
-// }

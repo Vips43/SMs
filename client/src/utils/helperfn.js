@@ -122,45 +122,57 @@ const dashboardStatsColor = (label) => {
   switch (label) {
     case "Total Records":
       return {
-        bg: "bg-indigo-200 border-indigo-100",
-        title: "text-indigo-600",
-        value: "text-indigo-900",
+        bg: "bg-gradient-to-br from-sky-100 to-blue-600/80 border-blue-200",
+        title: "text-slate-700",
+        value: "text-[#f96316]",
       };
     case "Total Present":
       return {
-        bg: "bg-emerald-200 border-emerald-100",
-        title: "text-emerald-600",
-        value: "text-emerald-900",
+        bg: "bg-gradient-to-br from-emerald-200 to-green-600/85 border-emerald-300",
+        title: "text-slate-800",
+        value: "text-slate-900",
       };
     case "Total Absent":
       return {
-        bg: "bg-rose-200 border-rose-100",
-        title: "text-rose-600",
-        value: "text-rose-900",
+        bg: "bg-gradient-to-br from-rose-200 to-red-600/85 border-rose-300",
+        title: "text-slate-800",
+        value: "text-slate-900",
       };
     case "Total HalfDay":
       return {
-        bg: "bg-amber-200 border-amber-100",
-        title: "text-amber-600",
-        value: "text-amber-900",
+        bg: "bg-gradient-to-br from-amber-200 to-orange-600/85 border-amber-300",
+        title: "text-slate-800",
+        value: "text-slate-900",
       };
     case "Total CheckIns":
       return {
-        bg: "bg-sky-200 border-sky-100",
-        title: "text-sky-600",
-        value: "text-sky-900",
+        bg: "bg-gradient-to-br from-teal-200 to-cyan-600/85 border-teal-300",
+        title: "text-slate-800",
+        value: "text-slate-900",
       };
     case "Total CheckOuts":
       return {
-        bg: "bg-slate-200 border-slate-200",
-        title: "text-slate-600",
+        bg: "bg-gradient-to-br from-orange-300 to-rose-600/90 border-orange-300",
+        title: "text-slate-800",
+        value: "text-slate-900",
+      };
+    case "Avg Working Hours":
+      return {
+        bg: "bg-gradient-to-br from-slate-300 to-indigo-600/80 border-slate-300",
+        title: "text-slate-800",
+        value: "text-slate-900",
+      };
+    case "Total Users":
+      return {
+        bg: "bg-gradient-to-br from-indigo-200 to-blue-600/85 border-indigo-300",
+        title: "text-slate-800",
         value: "text-slate-900",
       };
     default:
       return {
-        bg: "bg-base-200 border-base-300",
-        title: "text-slate-500",
-        value: "text-slate-800",
+        bg: "bg-gradient-to-br from-slate-100 to-slate-200 border-slate-300",
+        title: "text-slate-700",
+        value: "text-slate-900",
       };
   }
 };
