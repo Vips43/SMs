@@ -64,7 +64,7 @@ function Dashboard() {
             type="button"
             className="ml-auto btn btn-xs "
             disabled={isPending}
-            onClick={() => triggerTestNotification("6ad22c9508f3964cd999d419")}
+            onClick={() => triggerTestNotification("6b0483cb5969a3bf374e124c")}
           >
             {isPending ? "Sending..." : "Play"}
           </button>
