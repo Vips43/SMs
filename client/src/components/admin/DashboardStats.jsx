@@ -31,7 +31,7 @@ export default DashboardStats
 
 function StatsCard({ stats }) {
   return (
-    <div className="flex min-w-full overflow-x-auto md:grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-4 gap-4 scrollbar-hidden">
+    <div className="flex min-w-full overflow-x-auto md:grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-4 gap-4 ">
       {stats?.map((st) => {
         const colors = dashboardStatsColor(st.label)
 

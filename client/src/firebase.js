@@ -1,8 +1,16 @@
 import { initializeApp } from "firebase/app";
-import { getMessaging, getToken, onMessage } from "firebase/messaging";
+import {
+  getMessaging,
+  getToken,
+  onMessage,
+  isSupported,
+} from "firebase/messaging";
+
+const VAPID_KEY =
+  "BFvAIhcFnJUO37L-1cu7dG2Igj_GIiWvqMxQyoK_6FQiJhR2M9E0Fn0Iq7aRmjPNwjdIpECli1MCNTYhuhl9ZCo";
 
 const EXPECTED_KEY_B64 =
-  "BFvAIhcFnJUO37L+1cu7dG2Igj/GIiWvqMxQyoK/6FQiJhR2M9E0Fn0Iq7aRmjPNwjdIpECli1MCNTYhuhl9ZCo=";
+  "BFvAIhcFnJUO37L-1cu7dG2Igj_GIiWvqMxQyoK_6FQiJhR2M9E0Fn0Iq7aRmjPNwjdIpECli1MCNTYhuhl9ZCo";
 
 const app = initializeApp({
   apiKey: "AIzaSyDDyEFuwkrJ1XQpr1oU4Fa9CUybUnSCx9E",
@@ -14,6 +22,8 @@ const app = initializeApp({
   measurementId: "G-VJYRL67T9K",
 });
 
+const messaging = getMessaging(app);
+
 const toBase64 = (buffer) =>
   buffer ? btoa(String.fromCharCode(...new Uint8Array(buffer))) : null;
 
@@ -22,40 +32,44 @@ export const requestForToken = async () => {
     const vapidKey =
       "BKHyHYzB2d1ecg5HgPs6ETzb2-jAq8c0uRuQU2JyPo6pg5ijFEJGRhiEaqjyZPFL9p_JoenPeq57QGtydvAJIlQ";
 
-    const registration = await navigator.serviceWorker.register(
-      "/firebase-messaging-sw.js",
-      { scope: "/" },
-    );
+    if (!("serviceWorker" in navigator)) return null;
 
-    const existingSub = await registration.pushManager.getSubscription();
+    if (Notification.permission !== "granted") {
+      const permission = await Notification.requestPermission();
+
+      if (permission !== "granted") return null;
+    }
+
+    // Keep the existing root service worker.
+    const registration = await navigator.serviceWorker.register("/sw.js", {
+      scope: "/",
+    });
+
+    await navigator.serviceWorker.ready;
+
+    let existingSub = await registration.pushManager.getSubscription();
+
+    // Remove an old subscription if its VAPID key differs.
     if (
       existingSub &&
       toBase64(existingSub.options?.applicationServerKey) !== EXPECTED_KEY_B64
     ) {
       await existingSub.unsubscribe();
+      existingSub = null;
     }
-    console.log(
-      "Actual applicationServerKey:",
-      existingSub?.options?.applicationServerKey
-        ? btoa(
-            String.fromCharCode(
-              ...new Uint8Array(existingSub.options.applicationServerKey),
-            ),
-          )
-        : null,
-    );
-    const messaging = getMessaging(app);
-    return await getToken(messaging, {
-      vapidKey,
+
+    const token = await getToken(messaging, {
+      vapidKey: VAPID_KEY,
       serviceWorkerRegistration: registration,
     });
+
+    return token || null;
   } catch (error) {
-    console.error("FCM error:", error);
+    console.error("FCM token generation error:", error);
     return null;
   }
 };
 
 export const onForegroundMessage = (callback) => {
-  const messaging = getMessaging(app);
   return onMessage(messaging, callback);
 };

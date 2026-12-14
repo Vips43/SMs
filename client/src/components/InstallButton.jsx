@@ -1,21 +1,33 @@
-// src/components/InstallButton.jsx
-import { usePWAInstall } from '@/hooks/usePWAInstall';
-import { Download } from 'lucide-react';
+import { useState } from "react";
+import { Download } from "lucide-react";
+import { usePWAInstall } from "@/hooks/usePWAInstall";
 
-export default function InstallButton() {
-  const { isInstallable, promptInstall } = usePWAInstall();
+export default function InstallButton({ show = true, showLabel = true }) {
+  const { canInstall, installApp } = usePWAInstall();
+  const [isInstalling, setIsInstalling] = useState(false);
 
-  // Do not render anything if the app cannot be installed
-  if (!isInstallable) return null;
+  if (!show || !canInstall) return null;
+
+  const handleInstallClick = async () => {
+    if (isInstalling) return;
+    setIsInstalling(true);
+    try {
+      await installApp();
+    } finally {
+      setIsInstalling(false);
+    }
+  };
 
   return (
-    <button 
-      onClick={promptInstall} 
-      className="btn btn-primary gap-2"
+    <button
+      type="button"
+      onClick={handleInstallClick}
+      disabled={isInstalling}
+      className="btn bg-theme-bg-hard border-0 text-white gap-2 disabled:opacity-60"
       aria-label="Install App"
     >
-      <Download className="w-4 h-4" />
-      Install App
+      <Download className="w-5 h-5" aria-hidden="true" />
+      {showLabel && <span>{isInstalling ? "Installing..." : "Install App"}</span>}
     </button>
   );
 }

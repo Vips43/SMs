@@ -1,16 +1,16 @@
 import { originalConsoleError } from "./utils/redErrorConsole.js";
 originalConsoleError();
 
+import dotenv from "dotenv";
+dotenv.config();
 import cookieParser from "cookie-parser";
 import express from "express";
 import morgan from "morgan";
-import dotenv from "dotenv";
 import cors from "cors";
 import fileUpload from "express-fileupload";
 import { v2 as cloudinary } from "cloudinary";
 import { initializeApp, getApps, cert } from "firebase-admin/app";
 import dns from "node:dns";
-dotenv.config();
 
 import connectDB from "./conn/connectDB.js";
 import errorMiddleware from "./middleware/errorMiddleware.js";
@@ -28,8 +28,8 @@ import {
   testNotification,
 } from "./controllers/otherController.js";
 import { Client, Receiver } from "@upstash/qstash";
+
 import qstashRoutes from "./routes/qstashRoutes.js";
-// import { dutyStartWebhook } from "./controllers/qstash.js";
 
 dns.setServers(["8.8.8.8", "1.1.1.1"]);
 
@@ -57,26 +57,24 @@ if (!getApps().length) {
 const app = express();
 
 app.use(cookieParser());
-app.use(
-  cors({
-    origin: process.env.FRONTEND_URL || [
-      "http://localhost:3000",
-      "https://s-ms.vercel.app",
-    ],
-    credentials: true,
-  }),
-);
-
 app.use(morgan("dev"));
+
 app.use(
   express.json({
     verify: (req, _res, buf) => {
-      req.rawBody = buf.toString("utf8");
+      req.rawBody = buf ? buf.toString("utf8") : "";
     },
   }),
 );
 app.use(express.urlencoded({ extended: true }));
 app.use(fileUpload({ createParentPath: true }));
+
+app.use((req, _res, next) => {
+  if (typeof req.rawBody !== "string") {
+    req.rawBody = "";
+  }
+  next();
+});
 
 cloudinary.config({
   cloud_name: process.env.CLOUD_NAME,
@@ -121,14 +119,15 @@ app.post("/api/token/fcm-token", authentication, saveFCMToken);
 
 app.get("/api/testreminders", testNotification);
 app.get("/api/cron/send-reminders", cronService);
+
 app.get("/api/cron/auto-checkout", autoCheckoutUser);
 app.get("/api/checkInreminder", dutyStartReminder);
-
-// app.post("/api/qstash/duty-start", dutyStartWebhook);
 app.get("/api/reminder-checkin", midEveReminder);
 
+//qstash route
 app.use("/api/qstash", qstashRoutes);
 
+//error handler middleware
 app.use(errorMiddleware);
 
 const PORT = process.env.PORT || 8000;

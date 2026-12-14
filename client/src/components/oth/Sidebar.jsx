@@ -82,29 +82,29 @@ function Sidebar({ children }) {
               >
                 <Library />
               </label>
-
-              <span className="font-bold tracking-wide text-theme-text">
-                SMs Menu
-              </span>
+              <span className="font-bold tracking-wide text-theme-text">SMs Menu</span>
             </div>
-
+            <div className="ml-auto ">
+              <InstallButton showLabel={false} />
+            </div>
             {/* Mobile avatar dropdown */}
-            <div className="dropdown dropdown-end">
+            <div className="ml-5 dropdown dropdown-end">
               <div
                 tabIndex={0}
                 role="button"
-                className="btn btn-ghost btn-circle avatar hover:bg-theme-hover"
+                className="btn btn-ghost btn-circle avatar placeholder"
               >
-                <div className="mask mask-hexagon-2 w-10">
-                  <img
-                    alt="User avatar"
-                    src={
-                      me?.photo ||
-                      "https://res.cloudinary.com/epcorn/image/upload/v1711437894/employee/tmp-1-1711437811427_xkm42n.png"
-                    }
-                  />
+                <div className="mask mask-hexagon-2 w-10 bg-gray-400 text-white content-center">
+                  {me?.photo ? (
+                    <img alt="User avatar" src={me.photo} />
+                  ) : (
+                    <span className="text-lg uppercase text-center w-full inline-block ">
+                      {me?.firstname?.slice(0, 1) || "?"}
+                    </span>
+                  )}
                 </div>
               </div>
+
 
               <div
                 tabIndex={0}
@@ -157,14 +157,14 @@ function Sidebar({ children }) {
                 <summary className="collapse-title min-h-0 px-1 py-2 transition-colors">
                   <div className="flex items-center gap-1 pr-2">
                     <div className="avatar shrink-0">
-                      <div className="mask mask-hexagon-2 w-12">
-                        <img
-                          alt="User avatar"
-                          src={
-                            me?.photo ||
-                            "https://res.cloudinary.com/epcorn/image/upload/v1711437894/employee/tmp-1-1711437811427_xkm42n.png"
-                          }
-                        />
+                      <div className="mask mask-hexagon-2 w-10 bg-gray-400 text-white content-center">
+                        {me?.photo ? (
+                          <img alt="User avatar" src={me.photo} />
+                        ) : (
+                          <span className="text-lg uppercase text-center w-full inline-block ">
+                            {me?.firstname?.slice(0, 1) || "?"}
+                          </span>
+                        )}
                       </div>
                     </div>
 
@@ -238,7 +238,7 @@ function Sidebar({ children }) {
               );
             })}
 
-            <li className="max-w-fit ">
+            <li className="w-fit">
               <InstallButton />
             </li>
 
